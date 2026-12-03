@@ -1,0 +1,58 @@
+{
+  "displayName": "NS-BP CA04 Block countries not in use",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "users": {
+      "includeUsers": [
+        "All"
+      ],
+      "excludeUsers": [],
+      "includeGroups": [],
+      "excludeGroups": [
+        "NS-BP Exclude Break-glass",
+        "NS-BP Exclude Country block"
+      ],
+      "includeRoles": [],
+      "excludeRoles": []
+    },
+    "applications": {
+      "includeApplications": [
+        "All"
+      ],
+      "excludeApplications": [],
+      "includeUserActions": [],
+      "includeAuthenticationContextClassReferences": []
+    },
+    "clientAppTypes": [
+      "all"
+    ],
+    "locations": {
+      "includeLocations": [
+        "All"
+      ],
+      "excludeLocations": [
+        "NS-BP Allowed countries"
+      ]
+    }
+  },
+  "grantControls": {
+    "operator": "OR",
+    "builtInControls": [
+      "block"
+    ],
+    "customAuthenticationFactors": [],
+    "termsOfUse": []
+  },
+  "sessionControls": null,
+  "LocationInfo": [
+    {
+      "@odata.type": "#microsoft.graph.countryNamedLocation",
+      "displayName": "NS-BP Allowed countries",
+      "countriesAndRegions": [
+        "GB"
+      ],
+      "includeUnknownCountriesAndRegions": false,
+      "countryLookupMethod": "clientIpAddress"
+    }
+  ]
+}

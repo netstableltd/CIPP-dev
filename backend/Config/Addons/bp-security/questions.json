@@ -1,0 +1,375 @@
+{
+  "_comment": "Business Premium security questionnaire. The portal form and the CIPP review page are both drawn from this file. Each option's 'effects' say what it changes in baseline.json; 'fills' says where a typed or picked answer goes. Effects: ca / intune / standard (deploy true|false, variant, settings), task (a tasks id in baseline.json, raised as an Atera ticket), engagement (a portal setting). Prefill names a snapshot field taken by CIPP.",
+  "schema": 1,
+  "version": "1.0.0",
+  "baselineVersion": "1.0.0",
+  "sections": [
+    {
+      "id": "contacts",
+      "title": "Who we work with",
+      "intro": "Tell us who can answer questions and who can approve the changes.",
+      "questions": [
+        {
+          "id": "contacts.approver",
+          "type": "person",
+          "text": "Who can approve these changes for your business?",
+          "help": "This person signs off the answers and is told before each change goes live. Usually a director or owner.",
+          "prefill": "snapshot.primaryContact",
+          "required": true,
+          "fills": "engagement:approver"
+        },
+        {
+          "id": "contacts.helpers",
+          "type": "people",
+          "text": "Who else should be able to answer these questions?",
+          "help": "They can fill in answers but cannot sign off.",
+          "required": false,
+          "fills": "engagement:contributors"
+        },
+        {
+          "id": "contacts.staffContact",
+          "type": "person",
+          "text": "Who should staff contact with questions about the changes?",
+          "help": "Their name goes in the email we send to staff. It can be you, or Netstable support.",
+          "required": true,
+          "fills": "engagement:staffContact"
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "title": "Your people",
+      "intro": "We found these accounts in Microsoft 365. Please check each one.",
+      "questions": [
+        {
+          "id": "people.accounts",
+          "type": "confirmList",
+          "text": "For each account, tell us what it is.",
+          "help": "Accounts nobody uses are a common way in for attackers. We will block or remove the ones you mark as leavers, after checking with you.",
+          "prefill": "snapshot.users",
+          "columns": ["displayName", "userPrincipalName", "jobTitle", "licence", "lastSignIn"],
+          "options": [
+            { "value": "person", "label": "A current member of staff", "recommended": true },
+            { "value": "leaver", "label": "Has left or is leaving", "effects": [{ "task": "leavers" }] },
+            { "value": "shared", "label": "Shared by several people", "effects": [{ "task": "shared-accounts" }] },
+            { "value": "service", "label": "Used by a device or app (for example a scanner)" }
+          ],
+          "required": true
+        },
+        {
+          "id": "people.serviceAccounts",
+          "type": "people",
+          "text": "Which of the device or app accounts cannot use a phone to approve sign-ins?",
+          "help": "These are left out of the sign-in approval rule. We keep the list short and check it every year.",
+          "showIf": { "question": "people.accounts", "includes": "service" },
+          "source": "answer:people.accounts=service",
+          "fills": "group:NS-BP Exclude MFA",
+          "required": false
+        },
+        {
+          "id": "people.pilot",
+          "type": "people",
+          "text": "Who would be good to try the changes first?",
+          "help": "Two or three people who are happy to tell us if something doesn't work. They get the changes a few days before everyone else.",
+          "fills": "engagement:pilotGroup",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "admins",
+      "title": "Admin access",
+      "intro": "Admin accounts can change anything in Microsoft 365, so they get the strongest protection.",
+      "questions": [
+        {
+          "id": "admins.list",
+          "type": "confirmList",
+          "text": "These people have admin rights. Should they keep them?",
+          "help": "Most staff never need admin rights. Netstable manages Microsoft 365 through its own partner access, which is not affected.",
+          "prefill": "snapshot.admins",
+          "columns": ["displayName", "userPrincipalName", "roles"],
+          "options": [
+            { "value": "keep", "label": "Keep admin rights" },
+            { "value": "remove", "label": "Remove admin rights", "recommended": true, "effects": [{ "task": "remove-admin" }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "admins.method",
+          "type": "single",
+          "text": "How should admins prove who they are?",
+          "help": "A security key is a small USB or NFC device that can't be phished. Netstable can supply them.",
+          "options": [
+            { "value": "phishingResistant", "label": "Security key or passkey", "recommended": true, "means": "Admins need a security key or a passkey in Microsoft Authenticator.", "effects": [{ "ca": "ca02-admin-strong-mfa" }, { "standard": "EnableFIDO2", "deploy": true }] },
+            { "value": "authenticator", "label": "Microsoft Authenticator approval", "means": "Admins approve sign-ins on their phone like everyone else.", "effects": [{ "ca": "ca02-admin-strong-mfa", "variant": "authenticator" }] }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "locations",
+      "title": "Where people work",
+      "intro": "We looked at where people signed in from over the last 30 days.",
+      "questions": [
+        {
+          "id": "locations.officeIps",
+          "type": "ipList",
+          "text": "Are these your office internet connections?",
+          "help": "Inside the office, new staff can set up sign-in approval without a code from us.",
+          "prefill": "snapshot.signInIps",
+          "fills": "location:NS-BP Office IPs",
+          "options": [
+            { "value": "has", "label": "Yes, these are our offices", "recommended": true },
+            { "value": "none", "label": "We have no office, or it has no fixed internet address", "effects": [{ "ca": "ca08-secure-registration", "variant": "noOffice" }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "locations.countries",
+          "type": "countryList",
+          "text": "Which countries do staff sign in from?",
+          "help": "Sign-ins from anywhere else are blocked. Most attacks come from abroad.",
+          "prefill": "snapshot.signInCountries",
+          "default": ["GB"],
+          "fills": "location:NS-BP Allowed countries",
+          "required": true
+        },
+        {
+          "id": "locations.travel",
+          "type": "single",
+          "text": "Do staff travel abroad for work or holidays and need email while away?",
+          "help": "If so, tell us before the trip and we open access for that person and those dates.",
+          "options": [
+            { "value": "ask", "label": "Yes, we'll tell Netstable before a trip", "recommended": true, "effects": [{ "ca": "ca04-block-countries" }] },
+            { "value": "never", "label": "No, nobody needs access from abroad", "effects": [{ "ca": "ca04-block-countries" }] },
+            { "value": "often", "label": "Yes, often and at short notice", "means": "We don't block countries. Other rules still protect you.", "effects": [{ "ca": "ca04-block-countries", "deploy": false }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "locations.travellers",
+          "type": "people",
+          "text": "Is anyone abroad now, or travelling in the next month?",
+          "showIf": { "question": "locations.travel", "in": ["ask"] },
+          "fills": "group:NS-BP Exclude Country block",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "title": "Computers and phones",
+      "intro": "We found these devices. The answers decide how much we manage them.",
+      "questions": [
+        {
+          "id": "devices.laptops",
+          "type": "single",
+          "text": "Which computers do staff use for work?",
+          "help": "Company computers can be managed and checked before they're allowed in. Personal computers can't, so we limit what they can do.",
+          "prefill": "snapshot.devices",
+          "options": [
+            { "value": "company", "label": "Only company computers", "recommended": true, "means": "Microsoft 365 only works on company computers that are encrypted and up to date.", "effects": [{ "ca": "ca05-require-compliant-device" }, { "intune": "intune-windows-compliance" }, { "intune": "intune-windows-update-ring" }, { "intune": "7e06b0de-0469-4aae-89be-d83c44b5799f" }, { "intune": "59bd753c-4204-4b3a-b84b-850d4b69f494" }, { "intune": "7b41924e-3051-4a23-b0d0-8cdeadc2c05a" }, { "standard": "MDMScope", "deploy": true }, { "standard": "IntuneComplianceSettings", "deploy": true }, { "task": "defender-onboarding" }, { "task": "autopilot" }] },
+            { "value": "mixed", "label": "Mostly company computers, some personal", "means": "Company computers are managed. On personal computers people can use Microsoft 365 in a browser only, and must sign in again every 12 hours.", "effects": [{ "ca": "ca05-require-compliant-device" }, { "intune": "intune-windows-compliance" }, { "intune": "intune-windows-update-ring" }, { "intune": "7e06b0de-0469-4aae-89be-d83c44b5799f" }, { "intune": "59bd753c-4204-4b3a-b84b-850d4b69f494" }, { "intune": "7b41924e-3051-4a23-b0d0-8cdeadc2c05a" }, { "standard": "MDMScope", "deploy": true }, { "task": "defender-onboarding" }, { "task": "autopilot" }] },
+            { "value": "personal", "label": "Mostly personal computers", "means": "We don't manage computers. Browser sign-ins expire after 12 hours.", "effects": [{ "ca": "ca05-require-compliant-device", "deploy": false }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "devices.unmanagedAllowed",
+          "type": "people",
+          "text": "Who needs the full desktop apps on a personal computer?",
+          "help": "They are left out of the managed-computer rule. Everyone else on a personal computer uses the browser.",
+          "showIf": { "question": "devices.laptops", "in": ["mixed"] },
+          "fills": "group:NS-BP Exclude Device compliance",
+          "required": false
+        },
+        {
+          "id": "devices.phones",
+          "type": "single",
+          "text": "Do staff read work email or files on their phones?",
+          "help": "App protection keeps work data inside Outlook, Teams and other Microsoft apps, with a PIN. We can't see or wipe anything personal on the phone.",
+          "options": [
+            { "value": "personal", "label": "Yes, on their own phones", "recommended": true, "means": "Work data stays in Microsoft apps with a PIN. The phone itself isn't managed.", "effects": [{ "ca": "ca06-mobile-app-protection" }, { "intune": "intune-ios-app-protection" }, { "intune": "intune-android-app-protection" }] },
+            { "value": "company", "label": "Yes, on company phones", "means": "Company phones can be enrolled. App protection still applies.", "effects": [{ "ca": "ca06-mobile-app-protection" }, { "intune": "intune-ios-app-protection" }, { "intune": "intune-android-app-protection" }, { "task": "phone-enrolment" }] },
+            { "value": "none", "label": "No", "effects": [{ "ca": "ca06-mobile-app-protection" }] }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "signin",
+      "title": "Signing in",
+      "intro": "Everyone will approve sign-ins with the Microsoft Authenticator app.",
+      "questions": [
+        {
+          "id": "signin.authenticator",
+          "type": "single",
+          "text": "Can everyone install Microsoft Authenticator on a smartphone?",
+          "help": "Text messages and phone calls are easy to intercept, so we switch them off.",
+          "prefill": "snapshot.mfaMethods",
+          "options": [
+            { "value": "yes", "label": "Yes, everyone", "recommended": true },
+            { "value": "some", "label": "Some people can't or won't use their own phone", "means": "Netstable supplies security keys for those people.", "effects": [{ "standard": "EnableFIDO2", "deploy": true }, { "task": "security-keys" }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "signin.noPhone",
+          "type": "people",
+          "text": "Who will need a security key instead?",
+          "showIf": { "question": "signin.authenticator", "in": ["some"] },
+          "fills": "engagement:securityKeys",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "title": "Devices and apps that use Microsoft 365",
+      "intro": "Some older devices and apps sign in in a way we are about to block.",
+      "questions": [
+        {
+          "id": "apps.scanners",
+          "type": "confirmList",
+          "text": "We found these older sign-ins. What are they?",
+          "help": "Scanners and older apps usually send email with a password. We move them to a safer method first so they keep working.",
+          "prefill": "snapshot.legacySignIns",
+          "columns": ["userPrincipalName", "clientApp", "lastSeen"],
+          "options": [
+            { "value": "scanner", "label": "A scanner or copier", "effects": [{ "task": "smtp-devices" }] },
+            { "value": "app", "label": "A business app (accounts, CRM, booking)", "effects": [{ "task": "smtp-devices" }] },
+            { "value": "old", "label": "Old Outlook or phone mail app", "effects": [{ "task": "upgrade-clients" }] },
+            { "value": "unknown", "label": "Don't know", "effects": [{ "task": "investigate-legacy" }] }
+          ],
+          "required": false
+        },
+        {
+          "id": "apps.other",
+          "type": "text",
+          "text": "Anything else that sends email as you or connects to Microsoft 365?",
+          "help": "For example a website contact form, invoicing system or CRM. Names are enough.",
+          "fills": "engagement:notes.apps",
+          "required": false
+        },
+        {
+          "id": "apps.legacyKeep",
+          "type": "people",
+          "text": "Any account that must keep working the old way for now?",
+          "help": "Only until the device or app is replaced. We agree a date to remove it.",
+          "fills": "group:NS-BP Exclude Legacy auth",
+          "required": false
+        },
+        {
+          "id": "apps.deviceCode",
+          "type": "single",
+          "text": "Do you have Teams meeting-room devices or shared screens that sign in with a code?",
+          "options": [
+            { "value": "no", "label": "No", "recommended": true },
+            { "value": "yes", "label": "Yes", "effects": [{ "task": "device-code-accounts" }] }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "title": "Email",
+      "intro": "These settings stop email being quietly copied out of your business.",
+      "questions": [
+        {
+          "id": "email.forwarding",
+          "type": "confirmList",
+          "text": "These mailboxes forward email outside your business. Should they?",
+          "help": "Attackers often set up forwarding after getting into a mailbox. We block all automatic forwarding outside the business unless you need it.",
+          "prefill": "snapshot.externalForwards",
+          "columns": ["mailbox", "forwardsTo"],
+          "options": [
+            { "value": "remove", "label": "Stop this forwarding", "recommended": true, "effects": [{ "task": "remove-forwarding" }] },
+            { "value": "keep", "label": "We need this", "effects": [{ "standard": "EXODisableAutoForwarding", "deploy": false }, { "task": "forwarding-exception" }] }
+          ],
+          "required": false
+        },
+        {
+          "id": "email.reportPhish",
+          "type": "email",
+          "text": "Where should staff's \"this looks like phishing\" reports go?",
+          "help": "When someone reports a suspicious email in Outlook, a copy goes here. A shared mailbox or the person who looks after IT.",
+          "fills": "variable:BP_ReportPhishMailbox",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "sharing",
+      "title": "Sharing files",
+      "intro": "How your business shares files and Teams with people outside it.",
+      "questions": [
+        {
+          "id": "sharing.external",
+          "type": "single",
+          "text": "Do you share files with people outside your business?",
+          "options": [
+            { "value": "none", "label": "No", "means": "Files can only be shared inside the business.", "effects": [{ "standard": "sharingCapability", "settings": { "Level": "disabled" } }] },
+            { "value": "invited", "label": "Yes, with people we invite", "recommended": true, "means": "People outside the business must sign in to open a file. Their access expires after 90 days.", "effects": [{ "standard": "sharingCapability", "settings": { "Level": "externalUserSharingOnly" } }] },
+            { "value": "links", "label": "Yes, with links anyone can open", "means": "Anyone with the link can open the file. Easiest, but links can be forwarded.", "effects": [{ "standard": "sharingCapability", "settings": { "Level": "externalUserAndGuestSharing" } }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "sharing.teamsGuests",
+          "type": "single",
+          "text": "Do you add people from outside your business to your Teams?",
+          "options": [
+            { "value": "no", "label": "No", "recommended": true, "effects": [{ "standard": "TeamsGuestAccess", "settings": { "AllowGuestUser": false } }] },
+            { "value": "yes", "label": "Yes", "effects": [{ "standard": "TeamsGuestAccess", "settings": { "AllowGuestUser": true } }] }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "timing",
+      "title": "Timing",
+      "intro": "We make the changes in stages and watch for problems after each one.",
+      "questions": [
+        {
+          "id": "timing.avoid",
+          "type": "text",
+          "text": "Any busy times we should avoid?",
+          "help": "For example month end, a big event or school holidays.",
+          "fills": "engagement:notes.timing",
+          "required": false
+        },
+        {
+          "id": "timing.day",
+          "type": "single",
+          "text": "Which day suits you best for changes?",
+          "options": [
+            { "value": "tue", "label": "Tuesday", "recommended": true },
+            { "value": "wed", "label": "Wednesday" },
+            { "value": "thu", "label": "Thursday" }
+          ],
+          "fills": "engagement:changeDay",
+          "required": true
+        },
+        {
+          "id": "timing.comms",
+          "type": "single",
+          "text": "Who should tell staff about the changes?",
+          "options": [
+            { "value": "netstable", "label": "Netstable emails staff directly", "recommended": true, "effects": [{ "task": "comms" }] },
+            { "value": "us", "label": "We'll forward Netstable's email ourselves", "effects": [{ "task": "comms" }] }
+          ],
+          "fills": "engagement:commsBy",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "signOff": {
+    "by": "contacts.approver",
+    "declaration": "I confirm these answers are correct and I agree to Netstable making these changes. I understand some staff may need to set up sign-in approval again or enrol a device, and Netstable will tell us before each stage."
+  }
+}
