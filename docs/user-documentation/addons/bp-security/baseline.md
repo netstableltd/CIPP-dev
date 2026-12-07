@@ -61,7 +61,7 @@ Only when the customer uses company computers or phones.
 
 | Template | What it does |
 | --- | --- |
-| NS-BP Windows compliance | BitLocker, Secure Boot, TPM, Defender on and up to date, firewall on, Windows 10 22H2 or later. Non-compliant after 72 hours. |
+| NS-BP Windows compliance | BitLocker, Secure Boot, TPM, Defender on and up to date, firewall on, Windows 11 (any version). Non-compliant after 72 hours. |
 | NS-BP Windows update ring | Quality updates after 3 days, feature updates after 30, restart within 2 days of the deadline. |
 | CIPP: Enable Bitlocker Encryption for OS drives | CIPP's own template. |
 | CIPP: LAPS | CIPP's own template: a different local admin password on every computer. |
@@ -72,15 +72,26 @@ Standards: Intune enrolment for all users (company computers only), devices with
 non-compliant, users who join a device don't become local admins, LAPS on, users can't read BitLocker keys for their
 own devices. Windows devices are onboarded to Defender for Business and registered in Autopilot.
 
-Windows 10 22H2 is the lowest version allowed, because many customers still have Windows 10 computers. Raise
-it to Windows 11 once they are replaced.
+Windows 10 computers are non-compliant. Replace or upgrade them before the device rules (CA05) are switched on.
 
 ## Sign-in methods
 
 Microsoft Authenticator with number matching and location shown, and a nudge to register at every sign-in (3-day
 snooze, then it's required). Text message, voice call and email codes are switched off. Security keys (FIDO2)
-are switched on for anyone who can't use a phone and for admins who choose them. Users can report suspicious
+are switched on for admins who choose them and for anyone who can't, or won't, use their own phone: Netstable
+posts them a YubiKey and sets it up before MFA is switched on for everyone. If the customer prefers, a manager can
+approve sign-ins for some staff instead: their account is added to the manager's Authenticator app, and the
+as-built record lists who approves for whom. Users can report suspicious
 approval requests. Passwords don't expire.
+
+### What we tell staff
+
+The staff email, sent at least 5 working days before MFA is switched on for everyone, makes three points:
+
+- Only you should know your password and approve your sign-ins. Never share them, even with a manager or colleague.
+- If you lose your phone or security key, get a new phone, or are locked out, contact Netstable. We can give you a
+  one-off Temporary Access Pass within minutes, so there is never a reason to use someone else's details.
+- Netstable will never ask for your password or for a sign-in code.
 
 ## Apps and consent
 
@@ -89,12 +100,15 @@ create new tenants or security groups.
 
 ## Email (Exchange Online and Defender for Office 365)
 
-- Automatic forwarding outside the business is blocked (exceptions only for mailboxes the customer names).
+- Automatic forwarding outside the business is blocked. It is allowed mailbox by mailbox, through a separate outbound
+  spam policy (**NS-BP Allow forwarding**) that covers only the mailboxes the customer names. It is allowed for
+  everyone only if the customer asks for that.
 - SMTP AUTH (sending with a password) is off. Scanners and apps move to direct send or a relay first.
 - DKIM is on for every domain. DMARC starts at `p=none` with reporting and moves to `quarantine` after 4 weeks.
 - Safe Links, Safe Attachments (block), anti-phishing with impersonation protection, and a malware filter that
   rejects risky file types.
-- An "external sender" warning in Outlook, MailTips on, and staff phishing reports go to a mailbox the customer chooses.
+- An "external sender" warning in Outlook, MailTips on, and staff phishing reports go to an address the customer
+  chooses or to Netstable support (set once in the add-on's settings).
 - Unified audit log and mailbox auditing on.
 
 ## Sharing (SharePoint, OneDrive, Teams)

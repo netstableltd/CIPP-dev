@@ -111,6 +111,11 @@ Describe 'Business Premium security baseline' {
         It 'refers only to tasks that are written down' {
             @($script:AllEffects.task | Where-Object { $_ -and $_ -notin $script:TaskIds }) | Should -BeNullOrEmpty
         }
+        It 'takes setting values only from settings the baseline defines' {
+            foreach ($E in $script:AllEffects | Where-Object { "$($_.value)" -like 'setting:*' }) {
+                $script:Baseline.settings.PSObject.Properties.Name | Should -Contain ($E.value -replace '^setting:', '')
+            }
+        }
         It 'refers only to standards in the baseline' {
             @($script:AllEffects.standard | Where-Object { $_ -and $_ -notin $script:Baseline.standards.name }) | Should -BeNullOrEmpty
         }

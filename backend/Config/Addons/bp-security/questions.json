@@ -60,19 +60,43 @@
           "id": "people.serviceAccounts",
           "type": "people",
           "text": "Which of the device or app accounts cannot use a phone to approve sign-ins?",
-          "help": "These are left out of the sign-in approval rule. We keep the list short and check it every year.",
+          "help": "These are left out of the sign-in approval rule. We keep the list short and check it every year. People who won't use their own phone aren't left out: they get a security key instead (next question).",
           "showIf": { "question": "people.accounts", "includes": "service" },
           "source": "answer:people.accounts=service",
           "fills": "group:NS-BP Exclude MFA",
           "required": false
         },
         {
-          "id": "people.pilot",
-          "type": "people",
-          "text": "Who would be good to try the changes first?",
-          "help": "Two or three people who are happy to tell us if something doesn't work. They get the changes a few days before everyone else.",
-          "fills": "engagement:pilotGroup",
+          "id": "people.authenticator",
+          "type": "multi",
+          "text": "Can everyone use Microsoft Authenticator on their phone to approve sign-ins?",
+          "help": "Text messages and phone calls are easy to intercept, so we switch them off. Pick every answer that applies.",
+          "prefill": "snapshot.mfaMethods",
+          "options": [
+            { "value": "yes", "label": "Yes, everyone", "recommended": true, "exclusive": true },
+            { "value": "some", "label": "Some people can't, or won't use their own phone", "means": "Netstable sends them a security key (a YubiKey). They plug it into the computer or tap it on a phone to sign in.", "effects": [{ "standard": "EnableFIDO2", "deploy": true }, { "task": "security-keys" }] },
+            { "value": "manager", "label": "Some people's manager should approve their sign-ins", "means": "The person's account is added to their manager's Authenticator app. When they sign in, the manager approves it on their phone, after the person tells them the number shown on screen. A security key is safer, because only the person can use it.", "effects": [{ "task": "manager-mfa" }] }
+          ],
           "required": true
+        },
+        {
+          "id": "people.noPhone",
+          "type": "people",
+          "text": "Who needs a security key instead of their phone?",
+          "help": "We post a key to each person and help them set it up before sign-in approval is switched on for everyone.",
+          "showIf": { "question": "people.authenticator", "includes": "some" },
+          "fills": "engagement:securityKeys",
+          "required": false
+        },
+        {
+          "id": "people.managerApproves",
+          "type": "peopleWithManager",
+          "text": "Whose sign-ins should their manager approve, and who is the manager?",
+          "help": "We show the manager recorded in Microsoft 365. Change it if it's wrong. The manager needs Microsoft Authenticator on their own phone.",
+          "showIf": { "question": "people.authenticator", "includes": "manager" },
+          "prefill": "snapshot.users.manager",
+          "fills": "engagement:managerApprovers",
+          "required": false
         }
       ]
     },
@@ -199,33 +223,6 @@
       ]
     },
     {
-      "id": "signin",
-      "title": "Signing in",
-      "intro": "Everyone will approve sign-ins with the Microsoft Authenticator app.",
-      "questions": [
-        {
-          "id": "signin.authenticator",
-          "type": "single",
-          "text": "Can everyone install Microsoft Authenticator on a smartphone?",
-          "help": "Text messages and phone calls are easy to intercept, so we switch them off.",
-          "prefill": "snapshot.mfaMethods",
-          "options": [
-            { "value": "yes", "label": "Yes, everyone", "recommended": true },
-            { "value": "some", "label": "Some people can't or won't use their own phone", "means": "Netstable supplies security keys for those people.", "effects": [{ "standard": "EnableFIDO2", "deploy": true }, { "task": "security-keys" }] }
-          ],
-          "required": true
-        },
-        {
-          "id": "signin.noPhone",
-          "type": "people",
-          "text": "Who will need a security key instead?",
-          "showIf": { "question": "signin.authenticator", "in": ["some"] },
-          "fills": "engagement:securityKeys",
-          "required": false
-        }
-      ]
-    },
-    {
       "id": "apps",
       "title": "Devices and apps that use Microsoft 365",
       "intro": "Some older devices and apps sign in in a way we are about to block.",
@@ -279,23 +276,46 @@
       "intro": "These settings stop email being quietly copied out of your business.",
       "questions": [
         {
+          "id": "email.forwardingDefault",
+          "type": "single",
+          "text": "Should staff be able to forward email automatically to addresses outside your business?",
+          "help": "Attackers often set up forwarding after getting into a mailbox, so we block it unless you need it. You can still allow it for particular mailboxes.",
+          "options": [
+            { "value": "named", "label": "No, only for mailboxes we name", "recommended": true, "means": "Automatic forwarding outside the business is blocked, except for the mailboxes you list below or ask us for later." },
+            { "value": "everyone", "label": "Yes, for everyone", "means": "Anyone can forward email outside the business. We will still remove forwarding you tell us to stop.", "effects": [{ "standard": "EXODisableAutoForwarding", "deploy": false }] }
+          ],
+          "required": true
+        },
+        {
           "id": "email.forwarding",
           "type": "confirmList",
           "text": "These mailboxes forward email outside your business. Should they?",
-          "help": "Attackers often set up forwarding after getting into a mailbox. We block all automatic forwarding outside the business unless you need it.",
+          "help": "Each mailbox is decided on its own. If you need one later, ask Netstable and we allow that mailbox only.",
           "prefill": "snapshot.externalForwards",
           "columns": ["mailbox", "forwardsTo"],
           "options": [
             { "value": "remove", "label": "Stop this forwarding", "recommended": true, "effects": [{ "task": "remove-forwarding" }] },
-            { "value": "keep", "label": "We need this", "effects": [{ "standard": "EXODisableAutoForwarding", "deploy": false }, { "task": "forwarding-exception" }] }
+            { "value": "keep", "label": "Keep it for this mailbox", "effects": [{ "task": "forwarding-exception" }] }
           ],
           "required": false
         },
         {
           "id": "email.reportPhish",
-          "type": "email",
+          "type": "single",
           "text": "Where should staff's \"this looks like phishing\" reports go?",
-          "help": "When someone reports a suspicious email in Outlook, a copy goes here. A shared mailbox or the person who looks after IT.",
+          "help": "When someone reports a suspicious email in Outlook, a copy goes here so someone can check it and warn others.",
+          "options": [
+            { "value": "internal", "label": "Someone in our business" },
+            { "value": "netstable", "label": "Netstable support", "recommended": true, "means": "Reports go to Netstable's support mailbox and become a support ticket.", "effects": [{ "variable": "BP_ReportPhishMailbox", "value": "setting:supportMailbox" }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "email.reportPhishAddress",
+          "type": "email",
+          "text": "Which address should the reports go to?",
+          "help": "A shared mailbox, or the person who looks after IT.",
+          "showIf": { "question": "email.reportPhish", "in": ["internal"] },
           "fills": "variable:BP_ReportPhishMailbox",
           "required": true
         }
