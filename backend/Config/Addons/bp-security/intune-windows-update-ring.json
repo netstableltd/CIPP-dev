@@ -1,6 +1,6 @@
 {
-  "Displayname": "NS-BP Windows update ring",
-  "Description": "Netstable baseline: quality updates after 3 days, feature updates after 30 days, restart deadline of 2 days.",
+  "Displayname": "%BP_ShortName%-BP Windows update ring",
+  "Description": "Business Premium security baseline: quality updates after 3 days, feature updates after 30 days, restart deadline of 2 days.",
   "Type": "Device",
-  "RAWJson": "{\"@odata.type\":\"#microsoft.graph.windowsUpdateForBusinessConfiguration\",\"displayName\":\"NS-BP Windows update ring\",\"automaticUpdateMode\":\"autoInstallAtMaintenanceTime\",\"microsoftUpdateServiceAllowed\":true,\"driversExcluded\":false,\"qualityUpdatesDeferralPeriodInDays\":3,\"featureUpdatesDeferralPeriodInDays\":30,\"businessReadyUpdatesOnly\":\"userDefined\",\"deadlineForQualityUpdatesInDays\":3,\"deadlineForFeatureUpdatesInDays\":7,\"deadlineGracePeriodInDays\":2,\"postponeRebootUntilAfterDeadline\":false,\"userPauseAccess\":\"disabled\",\"userWindowsUpdateScanAccess\":\"enabled\",\"updateNotificationLevel\":\"defaultNotifications\",\"allowWindows11Upgrade\":true}"
+  "RAWJson": "{\"@odata.type\":\"#microsoft.graph.windowsUpdateForBusinessConfiguration\",\"displayName\":\"%BP_ShortName%-BP Windows update ring\",\"automaticUpdateMode\":\"autoInstallAtMaintenanceTime\",\"microsoftUpdateServiceAllowed\":true,\"driversExcluded\":false,\"qualityUpdatesDeferralPeriodInDays\":3,\"featureUpdatesDeferralPeriodInDays\":30,\"businessReadyUpdatesOnly\":\"userDefined\",\"deadlineForQualityUpdatesInDays\":3,\"deadlineForFeatureUpdatesInDays\":7,\"deadlineGracePeriodInDays\":2,\"postponeRebootUntilAfterDeadline\":false,\"userPauseAccess\":\"disabled\",\"userWindowsUpdateScanAccess\":\"enabled\",\"updateNotificationLevel\":\"defaultNotifications\",\"allowWindows11Upgrade\":true}"
 }

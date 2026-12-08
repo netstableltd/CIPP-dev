@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA08 Secure MFA registration",
+  "displayName": "%BP_ShortName%-BP CA08 Secure MFA registration",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -11,7 +11,7 @@
       ],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass"
+        "%BP_ShortName%-BP Exclude Break-glass"
       ],
       "includeRoles": [],
       "excludeRoles": [
@@ -34,7 +34,7 @@
         "All"
       ],
       "excludeLocations": [
-        "NS-BP Office IPs"
+        "%BP_ShortName%-BP Office IPs"
       ]
     }
   },
@@ -50,7 +50,7 @@
   "LocationInfo": [
     {
       "@odata.type": "#microsoft.graph.ipNamedLocation",
-      "displayName": "NS-BP Office IPs",
+      "displayName": "%BP_ShortName%-BP Office IPs",
       "isTrusted": true,
       "ipRanges": [
         {

@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA07 Limit browser sessions on unmanaged devices",
+  "displayName": "%BP_ShortName%-BP CA07 Limit browser sessions on unmanaged devices",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -9,7 +9,7 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass"
+        "%BP_ShortName%-BP Exclude Break-glass"
       ],
       "includeRoles": [],
       "excludeRoles": []

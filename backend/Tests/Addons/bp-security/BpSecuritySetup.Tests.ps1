@@ -22,7 +22,7 @@ Describe 'Business Premium security set-up' {
         function Get-CIPPTable { param($TableName) @{ Context = $TableName } }
         function Get-CIPPAzDataTableEntity {
             param($Context, $Filter)
-            @($script:Rows | Where-Object { $_.Table -eq $Context -and $Filter -match "PartitionKey eq '$($_.PartitionKey)'" -and $Filter -match "RowKey eq '$($_.RowKey)'" })
+            @($script:Rows | Where-Object { $_.Table -eq $Context -and $Filter -match "PartitionKey eq '$($_.PartitionKey)'" -and ($Filter -notmatch 'RowKey' -or $Filter -match "RowKey eq '$($_.RowKey)'") })
         }
         function Add-CIPPAzDataTableEntity {
             param($Context, $Entity, [switch]$Force)
@@ -37,11 +37,20 @@ Describe 'Business Premium security set-up' {
             [pscustomobject]@{ IsValid = $true; Errors = @() }
         }
 
-        foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityTemplateEntity', 'Install-CIPPBpSecurityTemplate',
+        function Get-CippPartnerTenantInfo { [pscustomobject]@{ orgName = 'Example Partner Ltd' } }
+        foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecurityTemplateEntity', 'Install-CIPPBpSecurityTemplate',
             'Get-CIPPBpSecuritySettings', 'Test-CIPPBpSecuritySettings', 'Invoke-ListBpSecurity', 'Invoke-ExecBpSecuritySetup') {
             . (& $Find "$Name.ps1")
         }
-        $script:Config = Get-CIPPBpSecurityConfig
+        # The CIPP custom variables, as Get-CIPPBpSecurityVariables returns them once set.
+        $script:Vars = { param($Business, $Short) [pscustomobject]@{ Values = @{ BP_BusinessName = $Business; BP_ShortName = $Short }; Problems = @(); Ready = $true } }
+        $script:Config = Get-CIPPBpSecurityConfig -Variables (& $script:Vars 'Example IT' 'EX')
+        # Sets them the way CIPP's Custom Variables page does: rows in CippReplacemap for all tenants.
+        $script:SetVariables = {
+            param($Business = 'Example IT', $Short = 'EX')
+            Add-CIPPAzDataTableEntity -Context 'CippReplacemap' -Entity @{ PartitionKey = 'AllTenants'; RowKey = 'BP_BusinessName'; Value = $Business }
+            Add-CIPPAzDataTableEntity -Context 'CippReplacemap' -Entity @{ PartitionKey = 'AllTenants'; RowKey = 'BP_ShortName'; Value = $Short }
+        }
     }
 
     BeforeEach {
@@ -54,7 +63,7 @@ Describe 'Business Premium security set-up' {
     Context 'template rows' {
         BeforeAll { $script:Entities = @(Get-CIPPBpSecurityTemplateEntity -Config $script:Config) }
 
-        It 'has one row per NS-BP group, CA template and Intune template' {
+        It 'has one row per group, CA template and Intune template' {
             $script:Entities.Count | Should -Be (@($script:Config.Baseline.groups).Count + @($script:Config.Baseline.conditionalAccess).Count + @($script:Config.Baseline.intune | Where-Object id).Count)
         }
         It 'keys every row by a fixed, unique template ID' {
@@ -70,11 +79,11 @@ Describe 'Business Premium security set-up' {
             $Again.Entity.SHA | Should -Be $script:Entities.Entity.SHA
         }
         It 'stores CA templates as CIPP does: the policy JSON with its named locations' {
-            $Ca = $script:Entities | Where-Object Kind -EQ 'ConditionalAccess' | Where-Object Name -Like 'NS-BP CA04*'
+            $Ca = $script:Entities | Where-Object Kind -EQ 'ConditionalAccess' | Where-Object Name -Like 'EX-BP CA04*'
             $Ca.Entity.PartitionKey | Should -Be 'CATemplate'
             $Json = $Ca.Entity.JSON | ConvertFrom-Json
             $Json.state | Should -Be 'enabledForReportingButNotEnforced'
-            $Json.LocationInfo.displayName | Should -Contain 'NS-BP Allowed countries'
+            $Json.LocationInfo.displayName | Should -Contain 'EX-BP Allowed countries'
         }
         It 'stores Intune templates with their GUID inside the JSON' {
             $I = $script:Entities | Where-Object Kind -EQ 'Intune' | Select-Object -First 1
@@ -82,11 +91,11 @@ Describe 'Business Premium security set-up' {
             ($I.Entity.JSON | ConvertFrom-Json).GUID | Should -Be $I.TemplateId
         }
         It 'stores groups as security groups with a usable mail nickname' {
-            $G = $script:Entities | Where-Object Name -EQ 'NS-BP Exclude Break-glass'
+            $G = $script:Entities | Where-Object Name -EQ 'EX-BP Exclude Break-glass'
             $G.Entity.PartitionKey | Should -Be 'GroupTemplate'
             $Json = $G.Entity.JSON | ConvertFrom-Json
             $Json.groupType | Should -Be 'generic'
-            $Json.username | Should -Be 'NSBPExcludeBreakglass'
+            $Json.username | Should -Be 'EXBPExcludeBreakglass'
         }
         It 'marks every row as the add-on''s' {
             $script:Entities.Entity.Source | Select-Object -Unique | Should -Be 'addon:bp-security'
@@ -126,8 +135,8 @@ Describe 'Business Premium security set-up' {
             ($script:Rows | Where-Object RowKey -EQ $Id).Source | Should -Be 'someone'
         }
         It 'skips an Intune template CIPP says can''t deploy' {
-            $script:BadIntune = 'NS-BP Windows compliance'
-            $Result = @(Install-CIPPBpSecurityTemplate -Install -Config $script:Config) | Where-Object Name -EQ 'NS-BP Windows compliance'
+            $script:BadIntune = 'EX-BP Windows compliance'
+            $Result = @(Install-CIPPBpSecurityTemplate -Install -Config $script:Config) | Where-Object Name -EQ 'EX-BP Windows compliance'
             $Result.Status | Should -Be 'Invalid'
             $Result.Action | Should -Be 'Skipped'
             $Result.Problem | Should -Be 'Synthetic problem.'
@@ -142,7 +151,7 @@ Describe 'Business Premium security set-up' {
         }
         It 'refuses a blank support mailbox and an address that isn''t one' {
             { Test-CIPPBpSecuritySettings -Settings @{ supportMailbox = '' } -Config $script:Config } | Should -Throw '*is needed*'
-            { Test-CIPPBpSecuritySettings -Settings @{ supportMailbox = 'support@example.com'; ateraLead = 'nope' } -Config $script:Config } | Should -Throw '*email address*'
+            { Test-CIPPBpSecuritySettings -Settings @{ supportMailbox = 'support@example.com'; leadTechnician = 'nope' } -Config $script:Config } | Should -Throw '*email address*'
         }
         It 'keeps only the settings the baseline defines' {
             $Clean = Test-CIPPBpSecuritySettings -Settings @{ supportMailbox = ' support@example.com '; other = 'x' } -Config $script:Config
@@ -151,6 +160,67 @@ Describe 'Business Premium security set-up' {
         }
     }
 
+    Context 'CIPP custom variables' {
+        It 'fills them into every file, leaving only per-tenant variables for CIPP' {
+            foreach ($File in Get-ChildItem $script:Config.Path -Filter '*.json') {
+                $Text = Read-CIPPBpSecurityFile -Path $File.FullName -Variables $script:Config.Variables
+                $Text | Should -Not -Match '%BP_(BusinessName|ShortName)%' -Because $File.Name
+                { $Text | ConvertFrom-Json } | Should -Not -Throw -Because $File.Name
+            }
+            $script:Config.Prefix | Should -Be 'EX-BP'
+            $script:Config.Questions | ConvertTo-Json -Depth 20 | Should -Match 'Example IT'
+            $script:Config.Baseline | ConvertTo-Json -Depth 20 | Should -Match '%BP_OfficeIP%'
+        }
+        It 'keeps the files valid when the business name has quotes, backslashes or $' {
+            $Odd = Get-CIPPBpSecurityConfig -Variables (& $script:Vars 'A "quoted" \ $1 name' 'EX')
+            $Odd.Questions | ConvertTo-Json -Depth 20 | Should -Match ([regex]::Escape('A \"quoted\" \\ $1 name'))
+            @(Get-CIPPBpSecurityTemplateEntity -Config $Odd).Count | Should -Be @(Get-CIPPBpSecurityTemplateEntity -Config $script:Config).Count
+        }
+        It 'reads them from CIPP''s variables for all tenants, ignoring a tenant''s own value' {
+            & $script:SetVariables
+            Add-CIPPAzDataTableEntity -Context 'CippReplacemap' -Entity @{ PartitionKey = 'some-tenant-id'; RowKey = 'BP_ShortName'; Value = 'ZZ' }
+            $V = Get-CIPPBpSecurityVariables
+            $V.Ready | Should -BeTrue
+            $V.Values.BP_ShortName | Should -Be 'EX'
+            (Get-CIPPBpSecurityConfig).Prefix | Should -Be 'EX-BP'
+        }
+        It 'is not ready, shows the variable names and loads nothing until both are set' {
+            $V = Get-CIPPBpSecurityVariables
+            $V.Ready | Should -BeFalse
+            $V.Problems.Count | Should -Be 2
+            $Blank = Get-CIPPBpSecurityConfig
+            $Blank.Prefix | Should -Be '%BP_ShortName%-BP'
+            { Install-CIPPBpSecurityTemplate -Install -Config $Blank } | Should -Throw '*%BP_ShortName%*'
+            (Invoke-ExecBpSecuritySetup -Request @{ Params = @{}; Body = @{ Action = 'InstallTemplates' } }).StatusCode | Should -Be 400
+            $script:Writes | Should -Be 0
+        }
+        It 'is not ready when the short name is not 2 to 6 letters or numbers' {
+            foreach ($Bad in 'N', 'NS-1', 'TOOLONGX') {
+                $script:Rows.Clear()
+                & $script:SetVariables 'Example IT' $Bad
+                $V = Get-CIPPBpSecurityVariables
+                $V.Ready | Should -BeFalse -Because $Bad
+                $V.Problems | Should -BeLike '*2 to 6*'
+            }
+        }
+        It 'marks loaded templates out of date when the short name changes' {
+            $null = Install-CIPPBpSecurityTemplate -Install -Config $script:Config
+            $Other = Get-CIPPBpSecurityConfig -Variables (& $script:Vars 'Example IT' 'XY')
+            @(Install-CIPPBpSecurityTemplate -Config $Other).Status | Select-Object -Unique | Should -Be 'Outdated'
+        }
+        It 'lists the variables, suggesting the partner tenant''s name until a business name is set' {
+            $Before = (Invoke-ListBpSecurity -Request @{ Params = @{} }).Body
+            ($Before.Variables | Where-Object Name -EQ 'BP_BusinessName').Suggested | Should -Be 'Example Partner Ltd'
+            $Before.Ready | Should -BeFalse
+            & $script:SetVariables
+            $R = (Invoke-ListBpSecurity -Request @{ Params = @{} }).Body
+            ($R.Variables | Where-Object Name -EQ 'BP_BusinessName').Suggested | Should -BeNullOrEmpty
+            ($R.Variables | Where-Object Name -EQ 'BP_ShortName').Value | Should -Be 'EX'
+            $R.Ready | Should -BeTrue
+            $R.Prefix | Should -Be 'EX-BP'
+            $script:Writes | Should -Be 2
+        }
+    }
     Context 'endpoints' {
         It 'ListBpSecurity returns versions, settings and template states' {
             $R = Invoke-ListBpSecurity -Request @{ Params = @{ CIPPEndpoint = 'ListBpSecurity' } }
@@ -161,9 +231,10 @@ Describe 'Business Premium security set-up' {
             $script:Writes | Should -Be 0
         }
         It 'ExecBpSecuritySetup loads the templates and says what it did' {
+            & $script:SetVariables
             $R = Invoke-ExecBpSecuritySetup -Request @{ Params = @{ CIPPEndpoint = 'ExecBpSecuritySetup' }; Body = @{ Action = 'InstallTemplates' } }
             $R.StatusCode | Should -Be 200
-            $R.Body.Results | Should -Match '^NS-BP templates: \d+ added, 0 updated, 0 already up to date\.$'
+            $R.Body.Results | Should -Match '^EX-BP templates: \d+ added, 0 updated, 0 already up to date\.$'
         }
         It 'ExecBpSecuritySetup saves good settings and refuses bad ones' {
             $Bad = Invoke-ExecBpSecuritySetup -Request @{ Params = @{}; Body = @{ Action = 'SaveSettings'; Settings = @{ supportMailbox = 'x' } } }

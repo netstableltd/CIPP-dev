@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA04 Block countries not in use",
+  "displayName": "%BP_ShortName%-BP CA04 Block countries not in use",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -9,8 +9,8 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass",
-        "NS-BP Exclude Country block"
+        "%BP_ShortName%-BP Exclude Break-glass",
+        "%BP_ShortName%-BP Exclude Country block"
       ],
       "includeRoles": [],
       "excludeRoles": []
@@ -31,7 +31,7 @@
         "All"
       ],
       "excludeLocations": [
-        "NS-BP Allowed countries"
+        "%BP_ShortName%-BP Allowed countries"
       ]
     }
   },
@@ -47,7 +47,7 @@
   "LocationInfo": [
     {
       "@odata.type": "#microsoft.graph.countryNamedLocation",
-      "displayName": "NS-BP Allowed countries",
+      "displayName": "%BP_ShortName%-BP Allowed countries",
       "countriesAndRegions": [
         "GB"
       ],

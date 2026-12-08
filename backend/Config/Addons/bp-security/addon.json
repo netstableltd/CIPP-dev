@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "bp-security",
   "name": "Business Premium security",
-  "version": "0.1.0",
-  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one Netstable baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and Atera tickets for the manual work. This version loads the NS-BP templates into CIPP's template library and holds the add-on's settings.",
+  "version": "0.2.0",
+  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings and loads the templates into CIPP's template library.",
   "author": "Netstable",
   "category": "Standard process",
   "cipp": {
@@ -32,6 +32,7 @@
       "Add-CIPPAzDataTableEntity",
       "Get-CIPPAzDataTableEntity",
       "Get-CippException",
+      "Get-CippPartnerTenantInfo",
       "Get-CIPPTable",
       "Test-CIPPIntuneTemplate",
       "Write-LogMessage"
@@ -39,17 +40,24 @@
     "frontend": [
       "src/api/ApiCall",
       "src/components/CippCards/CippPageCard",
+      "src/components/CippComponents/CippApiResults",
+      "src/components/CippComponents/CippFormComponent",
+      "src/components/CippTable/CippDataTable",
       "src/layouts/index"
     ]
   },
   "storage": [
     {
       "table": "templates",
-      "what": "The NS-BP group, Conditional Access and Intune templates, under fixed IDs and marked Source addon:bp-security. They show in CIPP's template pages like any other template."
+      "what": "The group, Conditional Access and Intune templates (names start with %BP_ShortName%-BP), under fixed IDs and marked Source addon:bp-security. They show in CIPP's template pages like any other template."
     },
     {
       "table": "AddonSettings",
-      "what": "The support mailbox and Atera technicians (row bp-security / settings)."
+      "what": "Support mailbox and technicians (row bp-security / settings)."
+    },
+    {
+      "table": "CippReplacemap",
+      "what": "CIPP's own Custom Variables %BP_BusinessName% and %BP_ShortName% for all tenants, changed through CIPP's Custom Variables endpoint. Uninstalling leaves them; delete them under CIPP > Custom Variables."
     }
   ],
   "graphPermissions": "None in this version: it only writes CIPP's template library. Deploying to a tenant goes through CIPP Baselines and CIPP's existing access (GDAP)."

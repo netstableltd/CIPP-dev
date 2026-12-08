@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA02 Strong MFA for admins",
+  "displayName": "%BP_ShortName%-BP CA02 Strong MFA for admins",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -7,7 +7,7 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass"
+        "%BP_ShortName%-BP Exclude Break-glass"
       ],
       "includeRoles": [
         "62e90394-69f5-4237-9190-012177145e10",

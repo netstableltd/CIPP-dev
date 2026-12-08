@@ -30,7 +30,7 @@
           "id": "contacts.staffContact",
           "type": "person",
           "text": "Who should staff contact with questions about the changes?",
-          "help": "Their name goes in the email we send to staff. It can be you, or Netstable support.",
+          "help": "Their name goes in the email we send to staff. It can be you, or %BP_BusinessName% support.",
           "required": true,
           "fills": "engagement:staffContact"
         }
@@ -63,7 +63,7 @@
           "help": "These are left out of the sign-in approval rule. We keep the list short and check it every year. People who won't use their own phone aren't left out: they get a security key instead (next question).",
           "showIf": { "question": "people.accounts", "includes": "service" },
           "source": "answer:people.accounts=service",
-          "fills": "group:NS-BP Exclude MFA",
+          "fills": "group:%BP_ShortName%-BP Exclude MFA",
           "required": false
         },
         {
@@ -74,7 +74,7 @@
           "prefill": "snapshot.mfaMethods",
           "options": [
             { "value": "yes", "label": "Yes, everyone", "recommended": true, "exclusive": true },
-            { "value": "some", "label": "Some people can't, or won't use their own phone", "means": "Netstable sends them a security key (a YubiKey). They plug it into the computer or tap it on a phone to sign in.", "effects": [{ "standard": "EnableFIDO2", "deploy": true }, { "task": "security-keys" }] },
+            { "value": "some", "label": "Some people can't, or won't use their own phone", "means": "%BP_BusinessName% sends them a security key (a YubiKey). They plug it into the computer or tap it on a phone to sign in.", "effects": [{ "standard": "EnableFIDO2", "deploy": true }, { "task": "security-keys" }] },
             { "value": "manager", "label": "Some people's manager should approve their sign-ins", "means": "The person's account is added to their manager's Authenticator app. When they sign in, the manager approves it on their phone, after the person tells them the number shown on screen. A security key is safer, because only the person can use it.", "effects": [{ "task": "manager-mfa" }] }
           ],
           "required": true
@@ -103,7 +103,7 @@
           "type": "people",
           "text": "Who would be good to try the changes first?",
           "help": "Two or three people who are happy to tell us if something doesn't work. They get the changes a few days before everyone else.",
-          "fills": "group:NS-BP Pilot",
+          "fills": "group:%BP_ShortName%-BP Pilot",
           "required": true
         }
       ]
@@ -117,7 +117,7 @@
           "id": "admins.list",
           "type": "confirmList",
           "text": "These people have admin rights. Should they keep them?",
-          "help": "Most staff never need admin rights. Netstable manages Microsoft 365 through its own partner access, which is not affected.",
+          "help": "Most staff never need admin rights. %BP_BusinessName% manages Microsoft 365 through its own partner access, which is not affected.",
           "prefill": "snapshot.admins",
           "columns": ["displayName", "userPrincipalName", "roles"],
           "options": [
@@ -130,7 +130,7 @@
           "id": "admins.method",
           "type": "single",
           "text": "How should admins prove who they are?",
-          "help": "A security key is a small USB or NFC device that can't be phished. Netstable can supply them.",
+          "help": "A security key is a small USB or NFC device that can't be phished. %BP_BusinessName% can supply them.",
           "options": [
             { "value": "phishingResistant", "label": "Security key or passkey", "recommended": true, "means": "Admins need a security key or a passkey in Microsoft Authenticator.", "effects": [{ "ca": "ca02-admin-strong-mfa" }, { "standard": "EnableFIDO2", "deploy": true }] },
             { "value": "authenticator", "label": "Microsoft Authenticator approval", "means": "Admins approve sign-ins on their phone like everyone else.", "effects": [{ "ca": "ca02-admin-strong-mfa", "variant": "authenticator" }] }
@@ -150,7 +150,7 @@
           "text": "Are these your office internet connections?",
           "help": "Inside the office, new staff can set up sign-in approval without a code from us.",
           "prefill": "snapshot.signInIps",
-          "fills": "location:NS-BP Office IPs",
+          "fills": "location:%BP_ShortName%-BP Office IPs",
           "options": [
             { "value": "has", "label": "Yes, these are our offices", "recommended": true },
             { "value": "none", "label": "We have no office, or it has no fixed internet address", "effects": [{ "ca": "ca08-secure-registration", "variant": "noOffice" }] }
@@ -164,7 +164,7 @@
           "help": "Sign-ins from anywhere else are blocked. Most attacks come from abroad.",
           "prefill": "snapshot.signInCountries",
           "default": ["GB"],
-          "fills": "location:NS-BP Allowed countries",
+          "fills": "location:%BP_ShortName%-BP Allowed countries",
           "required": true
         },
         {
@@ -173,7 +173,7 @@
           "text": "Do staff travel abroad for work or holidays and need email while away?",
           "help": "If so, tell us before the trip and we open access for that person and those dates.",
           "options": [
-            { "value": "ask", "label": "Yes, we'll tell Netstable before a trip", "recommended": true, "effects": [{ "ca": "ca04-block-countries" }] },
+            { "value": "ask", "label": "Yes, we'll tell %BP_BusinessName% before a trip", "recommended": true, "effects": [{ "ca": "ca04-block-countries" }] },
             { "value": "never", "label": "No, nobody needs access from abroad", "effects": [{ "ca": "ca04-block-countries" }] },
             { "value": "often", "label": "Yes, often and at short notice", "means": "We don't block countries. Other rules still protect you.", "effects": [{ "ca": "ca04-block-countries", "deploy": false }] }
           ],
@@ -184,7 +184,7 @@
           "type": "people",
           "text": "Is anyone abroad now, or travelling in the next month?",
           "showIf": { "question": "locations.travel", "in": ["ask"] },
-          "fills": "group:NS-BP Exclude Country block",
+          "fills": "group:%BP_ShortName%-BP Exclude Country block",
           "required": false
         }
       ]
@@ -213,7 +213,7 @@
           "text": "Who needs the full desktop apps on a personal computer?",
           "help": "They are left out of the managed-computer rule. Everyone else on a personal computer uses the browser.",
           "showIf": { "question": "devices.laptops", "in": ["mixed"] },
-          "fills": "group:NS-BP Exclude Device compliance",
+          "fills": "group:%BP_ShortName%-BP Exclude Device compliance",
           "required": false
         },
         {
@@ -263,7 +263,7 @@
           "type": "people",
           "text": "Any account that must keep working the old way for now?",
           "help": "Only until the device or app is replaced. We agree a date to remove it.",
-          "fills": "group:NS-BP Exclude Legacy auth",
+          "fills": "group:%BP_ShortName%-BP Exclude Legacy auth",
           "required": false
         },
         {
@@ -298,7 +298,7 @@
           "id": "email.forwarding",
           "type": "confirmList",
           "text": "These mailboxes forward email outside your business. Should they?",
-          "help": "Each mailbox is decided on its own. If you need one later, ask Netstable and we allow that mailbox only.",
+          "help": "Each mailbox is decided on its own. If you need one later, ask %BP_BusinessName% and we allow that mailbox only.",
           "prefill": "snapshot.externalForwards",
           "columns": ["mailbox", "forwardsTo"],
           "options": [
@@ -314,7 +314,7 @@
           "help": "When someone reports a suspicious email in Outlook, a copy goes here so someone can check it and warn others.",
           "options": [
             { "value": "internal", "label": "Someone in our business" },
-            { "value": "netstable", "label": "Netstable support", "recommended": true, "means": "Reports go to Netstable's support mailbox and become a support ticket.", "effects": [{ "variable": "BP_ReportPhishMailbox", "value": "setting:supportMailbox" }] }
+            { "value": "provider", "label": "%BP_BusinessName% support", "recommended": true, "means": "Reports go to %BP_BusinessName%'s support mailbox and become a support ticket.", "effects": [{ "variable": "BP_ReportPhishMailbox", "value": "setting:supportMailbox" }] }
           ],
           "required": true
         },
@@ -387,8 +387,8 @@
           "type": "single",
           "text": "Who should tell staff about the changes?",
           "options": [
-            { "value": "netstable", "label": "Netstable emails staff directly", "recommended": true, "effects": [{ "task": "comms" }] },
-            { "value": "us", "label": "We'll forward Netstable's email ourselves", "effects": [{ "task": "comms" }] }
+            { "value": "provider", "label": "%BP_BusinessName% emails staff directly", "recommended": true, "effects": [{ "task": "comms" }] },
+            { "value": "us", "label": "We'll forward %BP_BusinessName%'s email ourselves", "effects": [{ "task": "comms" }] }
           ],
           "fills": "engagement:commsBy",
           "required": true
@@ -398,6 +398,6 @@
   ],
   "signOff": {
     "by": "contacts.approver",
-    "declaration": "I confirm these answers are correct and I agree to Netstable making these changes. I understand some staff may need to set up sign-in approval again or enrol a device, and Netstable will tell us before each stage."
+    "declaration": "I confirm these answers are correct and I agree to %BP_BusinessName% making these changes. I understand some staff may need to set up sign-in approval again or enrol a device, and %BP_BusinessName% will tell us before each stage."
   }
 }

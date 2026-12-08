@@ -1,7 +1,7 @@
 function Install-CIPPBpSecurityTemplate {
     <#
     .SYNOPSIS
-        Checks, and with -Install loads, the NS-BP templates into CIPP's template library.
+        Checks, and with -Install loads, the add-on's templates into CIPP's template library.
 
     .DESCRIPTION
         Compares each template row from Get-CIPPBpSecurityTemplateEntity with the row stored under the same
@@ -13,6 +13,7 @@ function Install-CIPPBpSecurityTemplate {
         - Invalid: an Intune template CIPP's own check (Test-CIPPIntuneTemplate) says can't deploy. Not stored.
         With -Install, Missing and Outdated rows are written; nothing is ever deleted, and templates the add-on
         didn't write are never touched. Only the template library changes: no tenant is touched.
+        -Install needs %BP_BusinessName% and %BP_ShortName% set (Config.Ready), as they are in every name.
 
     .OUTPUTS
         One PSCustomObject per template: Kind, Name, TemplateId, Status (as found) and Action (Created, Updated,
@@ -27,6 +28,9 @@ function Install-CIPPBpSecurityTemplate {
         $Config
     )
 
+    if (-not $Config) { $Config = Get-CIPPBpSecurityConfig }
+    # The names carry %BP_ShortName%: nothing is loaded under the bare variable.
+    if ($Install -and -not $Config.Ready) { throw "Set the add-on's CIPP variables first. $($Config.Problems -join ' ')" }
     $Table = Get-CIPPTable -TableName 'templates'
     foreach ($Template in Get-CIPPBpSecurityTemplateEntity -Config $Config) {
         $Entity = $Template.Entity
