@@ -90,6 +90,11 @@ Describe 'Business Premium security baseline' {
                 else { $script:Baseline.namedLocations.name | Should -Contain $Name -Because $Q.id }
             }
         }
+        It 'fills every group whose members come from an answer' {
+            foreach ($G in $script:Baseline.groups | Where-Object { $_.members -like 'answer:*' }) {
+                $script:AllQuestions.id | Should -Contain ($G.members -replace '^answer:', '') -Because $G.name
+            }
+        }
         It 'the sign-off person is a question' {
             $script:AllQuestions.id | Should -Contain $script:Questions.signOff.by
         }

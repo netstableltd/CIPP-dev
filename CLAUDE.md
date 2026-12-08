@@ -31,6 +31,9 @@ A fork of [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP) (CIPP-NG: PowerS
   - `password-handover`: "Reset Password and Send Link" in the user actions menu (extension point `userActions`):
     resets, makes a Password Pusher link (own days/views/passphrase settings, server from Settings > Integrations),
     returns the link and a message for the customer.
+  - `bp-security`: Business Premium security onboarding, built on CIPP Baselines (one baseline per customer, stages =
+    waves). Baseline, questionnaire and NS-BP templates in `backend/Config/Addons/bp-security`; template IDs in
+    `baseline.json` are fixed and must never change. 0.1.0 loads the templates into CIPP's library and holds settings.
   - Manager: Community Additions > Settings > Add-ons (`ListAddons`, `ExecAddon`, `ExecAddonDownload`).
   - Shared kit: `backend/Modules/CIPPCore/Public/AddonKit`, `AddonManager`, `frontend/src/components/CippAddons`,
     extension points in `frontend/src/utils/addon-extensions.js`.

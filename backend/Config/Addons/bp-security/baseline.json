@@ -5,17 +5,18 @@
   "prefix": "NS-BP",
   "licence": "Microsoft 365 Business Premium (Entra ID P1, Intune P1, Defender for Business, Defender for Office 365 P1). No risk-based policies or PIM: those need Entra ID P2.",
   "groups": [
-    { "name": "NS-BP Exclude Break-glass", "purpose": "The two emergency admin accounts. Excluded from every NS-BP policy.", "members": "breakGlass" },
-    { "name": "NS-BP Exclude MFA", "purpose": "Service accounts that cannot do MFA (for example a scanner mailbox). Each needs a reason and a review date.", "members": "answer:people.serviceAccounts" },
-    { "name": "NS-BP Exclude Legacy auth", "purpose": "Accounts still using old sign-in methods while the device or app is replaced. Temporary.", "members": "answer:apps.legacyKeep" },
-    { "name": "NS-BP Exclude Country block", "purpose": "People travelling outside the allowed countries. Add before the trip, remove after.", "members": "answer:locations.travellers" },
-    { "name": "NS-BP Exclude Device compliance", "purpose": "People allowed to use Microsoft 365 on an unmanaged Windows or Mac computer.", "members": "answer:devices.unmanagedAllowed" },
-    { "name": "NS-BP Exclude App protection", "purpose": "People exempt from app protection on their phone. Should normally be empty.", "members": "none" },
-    { "name": "NS-BP Exclude Device code", "purpose": "Accounts for meeting-room or shared devices that sign in with a code.", "members": "answer:apps.deviceCode" }
+    { "templateId": "90285405-bb0e-42d9-914d-6eae034cff38", "name": "NS-BP Exclude Break-glass", "purpose": "The two emergency admin accounts. Excluded from every NS-BP policy.", "members": "breakGlass" },
+    { "templateId": "9360030e-4e5a-4d26-98ec-d5e92e4503d8", "name": "NS-BP Exclude MFA", "purpose": "Service accounts that cannot do MFA (for example a scanner mailbox). Each needs a reason and a review date.", "members": "answer:people.serviceAccounts" },
+    { "templateId": "6972bf87-c8a6-4c33-b48b-dba548320040", "name": "NS-BP Exclude Legacy auth", "purpose": "Accounts still using old sign-in methods while the device or app is replaced. Temporary.", "members": "answer:apps.legacyKeep" },
+    { "templateId": "ba1c342d-e044-4096-bedc-905d50c2d0a3", "name": "NS-BP Exclude Country block", "purpose": "People travelling outside the allowed countries. Add before the trip, remove after.", "members": "answer:locations.travellers" },
+    { "templateId": "bf9fdeec-1d3a-4f0a-b2de-ff1c35464c82", "name": "NS-BP Exclude Device compliance", "purpose": "People allowed to use Microsoft 365 on an unmanaged Windows or Mac computer.", "members": "answer:devices.unmanagedAllowed" },
+    { "templateId": "cfe8d7fc-bea8-4ac5-b303-075d3e2119d3", "name": "NS-BP Exclude App protection", "purpose": "People exempt from app protection on their phone. Should normally be empty.", "members": "none" },
+    { "templateId": "72dd308a-e236-448d-98b2-0f96a7c1851b", "name": "NS-BP Exclude Device code", "purpose": "Accounts for meeting-room or shared devices that sign in with a code.", "members": "answer:apps.deviceCode" },
+    { "templateId": "ed385d22-693e-4ef7-a9e6-c1ecd22a921e", "name": "NS-BP Pilot", "purpose": "The people who get wave 2 a few days before everyone else.", "members": "answer:people.pilot" }
   ],
   "namedLocations": [
-    { "name": "NS-BP Allowed countries", "type": "country", "fill": "answer:locations.countries", "default": ["GB"] },
-    { "name": "NS-BP Office IPs", "type": "ip", "trusted": true, "fill": "answer:locations.officeIps", "token": "%BP_OfficeIP%" }
+    { "templateId": "d4b73304-e8db-42cc-a479-5e01e9ba7c59", "name": "NS-BP Allowed countries", "type": "country", "fill": "answer:locations.countries", "default": ["GB"] },
+    { "templateId": "1ec296c8-5a72-4edb-a774-81c41167b09a", "name": "NS-BP Office IPs", "type": "ip", "trusted": true, "fill": "answer:locations.officeIps", "token": "%BP_OfficeIP%" }
   ],
   "breakGlass": {
     "accounts": 2,
@@ -30,15 +31,15 @@
     "intune": { "endpoint": "AddPolicy", "AssignTo": null }
   },
   "conditionalAccess": [
-    { "id": "ca01-require-mfa", "default": true, "enforceWave": 2 },
-    { "id": "ca02-admin-strong-mfa", "default": true, "enforceWave": 1, "variants": { "authenticator": { "grantControls.authenticationStrength": { "id": "00000000-0000-0000-0000-000000000002", "displayName": "Multifactor authentication", "policyType": "builtIn" } } } },
-    { "id": "ca03-block-legacy-auth", "default": true, "enforceWave": 1 },
-    { "id": "ca04-block-countries", "default": true, "enforceWave": 3 },
-    { "id": "ca05-require-compliant-device", "default": false, "enforceWave": 3 },
-    { "id": "ca06-mobile-app-protection", "default": false, "enforceWave": 3 },
-    { "id": "ca07-unmanaged-session", "default": true, "enforceWave": 3 },
-    { "id": "ca08-secure-registration", "default": true, "enforceWave": 2, "variants": { "noOffice": { "conditions.locations": null } } },
-    { "id": "ca09-block-device-code", "default": true, "enforceWave": 1 }
+    { "templateId": "f9066986-df63-46f3-bdcd-759bf58676d7", "id": "ca01-require-mfa", "default": true, "enforceWave": 2 },
+    { "templateId": "4e730a68-d909-4a38-82d2-ba76279c07f6", "id": "ca02-admin-strong-mfa", "default": true, "enforceWave": 1, "variants": { "authenticator": { "grantControls.authenticationStrength": { "id": "00000000-0000-0000-0000-000000000002", "displayName": "Multifactor authentication", "policyType": "builtIn" } } } },
+    { "templateId": "1156e68a-7d00-46a3-8714-fcfd60086ee2", "id": "ca03-block-legacy-auth", "default": true, "enforceWave": 1 },
+    { "templateId": "acf2ea55-033f-46ed-8107-ec9125399f79", "id": "ca04-block-countries", "default": true, "enforceWave": 3 },
+    { "templateId": "f8343911-542c-4910-8ea8-6994bb40f835", "id": "ca05-require-compliant-device", "default": false, "enforceWave": 3 },
+    { "templateId": "52ec09ce-f0d0-4ec2-910a-978b81df00b7", "id": "ca06-mobile-app-protection", "default": false, "enforceWave": 3 },
+    { "templateId": "b5cd3d7a-6182-4588-afdc-5978736883cc", "id": "ca07-unmanaged-session", "default": true, "enforceWave": 3 },
+    { "templateId": "d2ca812b-8b0b-41a7-9b92-4d7558caa2de", "id": "ca08-secure-registration", "default": true, "enforceWave": 2, "variants": { "noOffice": { "conditions.locations": null } } },
+    { "templateId": "bfeb06ed-3469-4bbf-8a97-be92ff43301b", "id": "ca09-block-device-code", "default": true, "enforceWave": 1 }
   ],
   "enforceWaves": [
     { "wave": 1, "who": "Admins and policies that rarely affect anyone (legacy sign-in, device code)", "watchDays": 1 },
@@ -46,10 +47,10 @@
     { "wave": 3, "who": "Everyone, for countries, devices and phones", "watchDays": 2 }
   ],
   "intune": [
-    { "id": "intune-windows-compliance", "default": false, "assign": "allDevices" },
-    { "id": "intune-windows-update-ring", "default": false, "assign": "allDevices" },
-    { "id": "intune-ios-app-protection", "default": false, "assign": "allUsers" },
-    { "id": "intune-android-app-protection", "default": false, "assign": "allUsers" },
+    { "templateId": "7ad42001-ebc8-4cd8-9033-01a94b1093d8", "id": "intune-windows-compliance", "default": false, "assign": "allDevices" },
+    { "templateId": "987d6e95-3ee8-48b5-b468-f0cba552df18", "id": "intune-windows-update-ring", "default": false, "assign": "allDevices" },
+    { "templateId": "6e232194-51a0-421e-8dbb-c14f070db9a3", "id": "intune-ios-app-protection", "default": false, "assign": "allUsers" },
+    { "templateId": "69123a4a-4b6c-4459-8511-326a3b3a6fb5", "id": "intune-android-app-protection", "default": false, "assign": "allUsers" },
     { "cippTemplate": "7e06b0de-0469-4aae-89be-d83c44b5799f", "name": "CIPP: Enable Bitlocker Encryption for OS drives", "default": false, "assign": "allDevices" },
     { "cippTemplate": "59bd753c-4204-4b3a-b84b-850d4b69f494", "name": "CIPP: LAPS", "default": false, "assign": "allDevices" },
     { "cippTemplate": "7b41924e-3051-4a23-b0d0-8cdeadc2c05a", "name": "CIPP: Enable Onedrive Silent Logon and Known Folder Move", "default": false, "assign": "allDevices" }
@@ -99,7 +100,9 @@
   ],
   "settings": {
     "_comment": "Values set per CIPP instance in the add-on's settings, never in this public file.",
-    "supportMailbox": { "label": "Netstable support mailbox (phishing reports go here when the customer picks Netstable)", "type": "email", "required": true }
+    "supportMailbox": { "label": "Netstable support mailbox (phishing reports go here when the customer picks Netstable)", "type": "email", "required": true },
+    "ateraLead": { "label": "Atera technician for lead tickets (email)", "type": "email", "required": false },
+    "ateraTechnician": { "label": "Atera technician for technician tickets (email)", "type": "email", "required": false }
   },
   "atera": {
     "_comment": "Each task becomes one Atera ticket on the customer mapped to the tenant (Integrations > Atera), raised when its stage starts, so the queue only holds work that can be done now. The technician is picked per ticket in CIPP before raising; 'assign' is the default. Ticket status is read back to show progress in CIPP and the portal. The ticket-create fields are to be confirmed with one test ticket: the API reference is incomplete.",

@@ -97,6 +97,14 @@
           "prefill": "snapshot.users.manager",
           "fills": "engagement:managerApprovers",
           "required": false
+        },
+        {
+          "id": "people.pilot",
+          "type": "people",
+          "text": "Who would be good to try the changes first?",
+          "help": "Two or three people who are happy to tell us if something doesn't work. They get the changes a few days before everyone else.",
+          "fills": "group:NS-BP Pilot",
+          "required": true
         }
       ]
     },

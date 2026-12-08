@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "bp-security",
+  "name": "Business Premium security",
+  "version": "0.1.0",
+  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one Netstable baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and Atera tickets for the manual work. This version loads the NS-BP templates into CIPP's template library and holds the add-on's settings.",
+  "author": "Netstable",
+  "category": "Standard process",
+  "cipp": {
+    "minVersion": "11.3.0",
+    "testedWith": [
+      "11.3.0"
+    ]
+  },
+  "menu": [
+    {
+      "title": "Business Premium security",
+      "path": "/addons/bp-security",
+      "permissions": [
+        "CIPP.AppSettings.*"
+      ],
+      "placement": "Community Additions",
+      "preferredPlacement": "Tenant Administration > Baselines"
+    }
+  ],
+  "endpoints": [
+    "ExecBpSecuritySetup",
+    "ListBpSecurity"
+  ],
+  "dependsOn": {
+    "functions": [
+      "Add-CIPPAzDataTableEntity",
+      "Get-CIPPAzDataTableEntity",
+      "Get-CippException",
+      "Get-CIPPTable",
+      "Test-CIPPIntuneTemplate",
+      "Write-LogMessage"
+    ],
+    "frontend": [
+      "src/api/ApiCall",
+      "src/components/CippCards/CippPageCard",
+      "src/layouts/index"
+    ]
+  },
+  "storage": [
+    {
+      "table": "templates",
+      "what": "The NS-BP group, Conditional Access and Intune templates, under fixed IDs and marked Source addon:bp-security. They show in CIPP's template pages like any other template."
+    },
+    {
+      "table": "AddonSettings",
+      "what": "The support mailbox and Atera technicians (row bp-security / settings)."
+    }
+  ],
+  "graphPermissions": "None in this version: it only writes CIPP's template library. Deploying to a tenant goes through CIPP Baselines and CIPP's existing access (GDAP)."
+}
