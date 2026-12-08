@@ -47,8 +47,8 @@ function ConvertTo-CIPPBpSecuritySnapshot {
     $Modern = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Rules.modernClientApps), [StringComparer]::OrdinalIgnoreCase)
     $AuthenticatorMethods = @($Rules.authenticatorMethods)
     $StrongMethods = @($Rules.strongMethods)
-    $Qualifying = @{}
-    foreach ($P in @($Rules.qualifyingSkus.PSObject.Properties)) { $Qualifying[$P.Name] = $P.Value }
+    $RequiredPlans = @{}
+    foreach ($P in @($Rules.requiredServicePlans.PSObject.Properties | Where-Object Name -NE '_comment')) { $RequiredPlans[$P.Name] = $P.Value }
 
     # Domains the business owns, to tell external forwarding from internal.
     $OwnDomains = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Data.Domains | ForEach-Object { [string]$_.id } | Where-Object { $_ }), [StringComparer]::OrdinalIgnoreCase)
@@ -90,10 +90,14 @@ function ConvertTo-CIPPBpSecuritySnapshot {
         $Created = & $ToDate $U.createdDateTime
         $Methods = @($Mfa[$Upn].MFAMethods | Where-Object { $_ })
         $Type = $MailboxByUpn[$Upn].RecipientTypeDetails
+        $Plans = @($U.assignedPlans | Where-Object { $_.capabilityStatus -eq 'Enabled' } | ForEach-Object { [string]$_.servicePlanId })
+        $MissingPlans = @($RequiredPlans.Keys | Where-Object { $_ -notin $Plans } | ForEach-Object { $RequiredPlans[$_] } | Sort-Object)
 
         $Suggested = 'person'; $Note = $null
         if ($Type -eq 'SharedMailbox') {
             $Suggested = 'shared'; $Note = 'Shared mailbox that can be signed in to'
+        } elseif ($Licence -match 'Teams Rooms|Teams Shared Devices') {
+            $Suggested = 'service'; $Note = 'Teams room or shared device'
         } elseif ($SmtpOnly.Contains($Upn)) {
             $Suggested = 'service'; $Note = 'Only sends email the old way (SMTP)'
         } elseif ($HasSignInActivity) {
@@ -109,7 +113,8 @@ function ConvertTo-CIPPBpSecuritySnapshot {
             userPrincipalName = $Upn
             jobTitle          = [string]$U.jobTitle
             licence           = $(if ($Licence) { $Licence } else { 'No licence' })
-            qualifyingLicence = [bool]@($Skus | Where-Object { $Qualifying.ContainsKey($_) }).Count
+            qualifyingLicence = -not $MissingPlans.Count
+            missingPlans      = $MissingPlans
             lastSignIn        = & $Iso $Last
             mfaRegistered     = $(if ($Mfa[$Upn]) { [bool]$Mfa[$Upn].MFARegistration } else { $null })
             mfaMethods        = $Methods
@@ -120,7 +125,10 @@ function ConvertTo-CIPPBpSecuritySnapshot {
         }
     }
     $Users = @($Users | Sort-Object displayName)
-    $Licensed = @($Users | Where-Object { $_.licence -ne 'No licence' -and $_.suggested -ne 'shared' })
+    # The people the policies are for: staff who sign in (not likely leavers, shared accounts, devices or apps).
+    $Licensed = @($Users | Where-Object suggested -EQ 'person')
+
+    # Note: @(@().Name) is @($null), one item; lists of names below use ForEach-Object so an empty list stays empty.
 
     # Who approves: the organisation's technical contact if they're a user here, else the first Global Administrator.
     $PrimaryContact = $null
@@ -141,8 +149,8 @@ function ConvertTo-CIPPBpSecuritySnapshot {
     $MfaMethods = [pscustomobject]@{
         users             = $MfaKnown.Count
         withAuthenticator = $WithAuthenticator.Count
-        textOrCallOnly    = @($Weak.userPrincipalName)
-        none              = @($NoMfa.userPrincipalName)
+        textOrCallOnly    = @($Weak | ForEach-Object userPrincipalName)
+        none              = @($NoMfa | ForEach-Object userPrincipalName)
         suggested         = $(if ($MfaKnown.Count -and $WithAuthenticator.Count -eq $MfaKnown.Count) { @('yes') } else { @() })
     }
 
@@ -226,13 +234,17 @@ function ConvertTo-CIPPBpSecuritySnapshot {
     $Ready = [pscustomobject]@{
         licensedUsers            = $Licensed.Count
         withQualifyingLicence    = @($Licensed | Where-Object qualifyingLicence).Count
-        withoutQualifyingLicence = @($Licensed | Where-Object { -not $_.qualifyingLicence }).userPrincipalName
+        withoutQualifyingLicence = @($Licensed | Where-Object { -not $_.qualifyingLicence } | ForEach-Object userPrincipalName)
         securityDefaults         = $(if ($SecurityDefaults) { [bool]$SecurityDefaults[0].isEnabled } else { $null })
         conditionalAccess        = $CaPolicies
     }
 
     # Flags.
-    if ($Ready.withoutQualifyingLicence.Count) { & $Flag 'warning' 'Licences' "$(& $Plural $Ready.withoutQualifyingLicence.Count 'licensed user doesn''t' 'licensed users don''t') have Business Premium (or E3/E5). Conditional Access and Intune need it." }
+    $Unlicensed = @($Ready.withoutQualifyingLicence)
+    if ($Unlicensed.Count) {
+        $Names = if ($Unlicensed.Count -le 5) { ": $($Unlicensed -join ', ')" } else { '' }
+        & $Flag 'warning' 'Licences' "$(& $Plural $Unlicensed.Count 'member of staff doesn''t' 'members of staff don''t') have $(@($RequiredPlans.Values | Sort-Object) -join ' and ') (in Business Premium, E3 and E5)$Names. Conditional Access and Intune need them."
+    }
     if ($Ready.securityDefaults) { & $Flag 'info' 'Ready check' 'Security defaults are on. They are switched off when the Conditional Access policies take over.' }
     $Others = @($CaPolicies | Where-Object { -not $_.ours -and $_.state -ne 'disabled' })
     if ($Others.Count) { & $Flag 'warning' 'Ready check' "$(& $Plural $Others.Count 'Conditional Access policy is' 'Conditional Access policies are') already on or in report-only. Review them before the baseline goes in." }

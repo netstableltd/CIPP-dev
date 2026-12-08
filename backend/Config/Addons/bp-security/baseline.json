@@ -101,17 +101,16 @@
   "discovery": {
     "_comment": "Discovery: a read-only snapshot of a customer's tenant taken before the questionnaire, which it pre-fills (each question's 'prefill' names a field). Most of it comes from CIPP's own cached tenant data; the sign-in log and managers are read live. Nothing in the tenant is changed.",
     "signInDays": 30,
-    "maxSignInPages": 25,
     "inactiveDays": 90,
     "officeIpMinUsers": 2,
     "homeCountries": ["GB"],
     "modernClientApps": ["Browser", "Mobile Apps and Desktop clients"],
     "authenticatorMethods": ["microsoftAuthenticatorPush", "microsoftAuthenticatorPasswordless"],
     "strongMethods": ["microsoftAuthenticatorPush", "microsoftAuthenticatorPasswordless", "fido2", "passKeyDeviceBound", "passKeyDeviceBoundAuthenticator", "windowsHelloForBusiness", "softwareOneTimePasscode", "hardwareOneTimePasscode"],
-    "qualifyingSkus": {
-      "cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46": "Microsoft 365 Business Premium",
-      "05e9a617-0261-4cee-bb44-138d3ef5d965": "Microsoft 365 E3",
-      "06ebc4ee-1bb5-47dd-8120-11324bc54e06": "Microsoft 365 E5"
+    "requiredServicePlans": {
+      "_comment": "Service plans everyone who signs in needs: Business Premium, E3 and E5 all include them, whatever the product is called (for example 'no Teams' versions).",
+      "41781fb2-bc02-4b7c-bd55-b576c07bb09d": "Entra ID P1",
+      "c1ec4a95-1f05-45b3-a911-aa3fa01094f5": "Intune"
     }
   },
   "variables": {

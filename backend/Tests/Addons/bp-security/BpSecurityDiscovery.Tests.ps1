@@ -37,12 +37,19 @@ Describe 'Business Premium security discovery' {
         function New-GraphGetRequest {
             param($uri, $tenantid, $noPagination, [switch]$SkipValueExtraction)
             $script:GraphCalls.Add($uri)
-            if ($uri -like '*auditLogs/signIns*') {
-                if ($script:SignInsFail) { throw 'Tenant is not a B2C tenant and does not have premium license' }
-                $Page = if ($uri -like '*page2*') { 1 } else { 0 }
-                return [pscustomobject]@{ value = @($script:SignInPages[$Page]); '@odata.nextLink' = $(if ($Page -eq 0 -and $script:SignInPages.Count -gt 1) { 'https://graph.microsoft.com/v1.0/auditLogs/signIns?page2' }) }
-            }
             if ($uri -like '*expand=manager*') { return $script:ManagerRows }
+        }
+        # Sign-ins: one request per day; the synthetic sign-ins all come back for the first (newest) day.
+        function New-GraphBulkRequest {
+            param($Requests, $tenantid, $Version)
+            $script:BulkRequests = @($Requests)
+            foreach ($R in $Requests) {
+                if ($script:SignInsFail) {
+                    [pscustomobject]@{ id = $R.id; status = 403; body = @{ error = @{ message = 'Tenant does not have premium license' } } }
+                } else {
+                    [pscustomobject]@{ id = $R.id; status = 200; body = @{ value = @(if ($R.id -eq '0') { $script:SignInRows }) }; PagingIncomplete = ($script:Partial -and $R.id -eq '1') }
+                }
+            }
         }
 
         foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecurityDiscoveryData', 'ConvertTo-CIPPBpSecuritySnapshot',
@@ -53,12 +60,14 @@ Describe 'Business Premium security discovery' {
         $script:Now = [datetime]'2026-12-08T12:00:00Z'
 
         $BP = 'cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46'
+        # Business Premium's Entra ID P1 and Intune service plans, as Graph lists them on a user.
+        $BPPlans = @(@{ servicePlanId = '41781fb2-bc02-4b7c-bd55-b576c07bb09d'; capabilityStatus = 'Enabled' }, @{ servicePlanId = 'c1ec4a95-1f05-45b3-a911-aa3fa01094f5'; capabilityStatus = 'Enabled' })
         $Std = 'f245ecc8-75af-4f8e-b61f-27d8114de5f3'   # Business Standard
         $User = {
             param($Upn, $Name, $Sku, $LastDays, $Extra = @{})
             $U = @{
                 id = "id-$Upn"; displayName = $Name; userPrincipalName = "$Upn@contoso.example"; jobTitle = 'Staff'; accountEnabled = $true; userType = 'Member'
-                createdDateTime = '2024-01-01T00:00:00Z'; assignedLicenses = @(if ($Sku) { @{ skuId = $Sku } })
+                createdDateTime = '2024-01-01T00:00:00Z'; assignedLicenses = @(if ($Sku) { @{ skuId = $Sku } }); assignedPlans = @(if ($Sku -eq $BP) { $BPPlans })
                 signInActivity = @{ lastSuccessfulSignInDateTime = $(if ($null -ne $LastDays) { $script:Now.AddDays(-$LastDays).ToString('o') }) }
             }
             foreach ($K in $Extra.Keys) { $U[$K] = $Extra[$K] }
@@ -106,8 +115,7 @@ Describe 'Business Premium security discovery' {
                 ConditionalAccessPolicies = @([pscustomobject]@{ displayName = 'Old MFA policy'; state = 'enabled' }, [pscustomobject]@{ displayName = 'EX-BP CA01 Require MFA for all users'; state = 'enabledForReportingButNotEnforced' }, [pscustomobject]@{ displayName = 'Switched off'; state = 'disabled' })
                 Organization              = @([pscustomobject]@{ technicalNotificationMails = @('owner@elsewhere.example') })
             }
-            $script:SignInPages = @(
-                , @(
+            $script:SignInRows = @(
                     (& $SignIn 'alice' '203.0.113.10' 'GB')
                     (& $SignIn 'bob' '203.0.113.10' 'GB')
                     (& $SignIn 'bob' '203.0.113.10' 'GB' 'Browser' 3)
@@ -116,8 +124,8 @@ Describe 'Business Premium security discovery' {
                     (& $SignIn 'scanner' '203.0.113.10' 'GB' 'Authenticated SMTP')
                     (& $SignIn 'scanner' '203.0.113.10' 'GB' 'Authenticated SMTP' 4)
                     (& $SignIn 'carol' '198.51.100.7' 'GB' 'IMAP4')
-                )
             )
+            $script:Partial = $false
             $script:ManagerRows = @([pscustomobject]@{ id = 'id-bob'; manager = @{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example' } })
             $script:CacheFails = $null
             $script:SignInsFail = $false
@@ -157,6 +165,30 @@ Describe 'Business Premium security discovery' {
             ($script:S.users | Where-Object userPrincipalName -EQ 'info@contoso.example').suggested | Should -Be 'shared'
             ($script:S.users | Where-Object userPrincipalName -EQ 'scanner@contoso.example').suggested | Should -Be 'service'
         }
+        It 'judges licences by the Entra ID P1 and Intune plans, whatever the product is called' {
+            $NoTeams = & $User 'erin' 'Erin NoTeams' 'a0000000-0000-0000-0000-000000000001' 1
+            $NoTeams.assignedPlans = $BPPlans
+            $script:Cache.Users += $NoTeams
+            $S = & $script:Snap
+            ($S.users | Where-Object userPrincipalName -EQ 'erin@contoso.example').qualifyingLicence | Should -BeTrue
+            ($S.users | Where-Object userPrincipalName -EQ 'carol@contoso.example').missingPlans | Should -Be @('Entra ID P1', 'Intune')
+        }
+        It 'raises nothing about licences or MFA when everyone is covered' {
+            foreach ($U in $script:Cache.Users) { $U.assignedPlans = $BPPlans }
+            foreach ($M in $script:Cache.MFAState) { $M.MFARegistration = $true; $M.MFAMethods = @('microsoftAuthenticatorPush') }
+            $S = & $script:Snap
+            @($S.ready.withoutQualifyingLicence).Count | Should -Be 0
+            @($S.mfaMethods.none).Count | Should -Be 0
+            @($S.mfaMethods.textOrCallOnly).Count | Should -Be 0
+            $S.flags.area | Should -Not -Contain 'Licences'
+            ($S.flags | Where-Object area -EQ 'People').text | Should -Not -Match 'sign-in approval|text or phone'
+        }
+        It 'treats a Teams room account as a device' {
+            $Room = & $User 'teamsroom' 'Board Room' '6af4b3d6-14bb-4a2a-960c-6c902aad34f3' 1
+            $script:Cache.Users += $Room
+            $S = & $script:Snap
+            ($S.users | Where-Object userPrincipalName -EQ 'teamsroom@contoso.example').suggested | Should -Be 'service'
+        }
         It 'names licences and marks who has Business Premium' {
             $Bob = $script:S.users | Where-Object userPrincipalName -EQ 'bob@contoso.example'
             $Bob.licence | Should -Be 'Microsoft 365 Business Premium'
@@ -172,7 +204,7 @@ Describe 'Business Premium security discovery' {
             $script:S.primaryContact.reason | Should -Be 'A Global Administrator'
         }
         It 'summarises how people approve sign-ins' {
-            $script:S.mfaMethods.withAuthenticator | Should -Be 2
+            $script:S.mfaMethods.withAuthenticator | Should -Be 1   # alice; dan is a likely leaver, so not counted
             $script:S.mfaMethods.textOrCallOnly | Should -Be @('bob@contoso.example')
             $script:S.mfaMethods.none | Should -Be @('carol@contoso.example')
             $script:S.mfaMethods.suggested | Should -BeNullOrEmpty
@@ -227,7 +259,12 @@ Describe 'Business Premium security discovery' {
             $script:S.takenAt | Should -Be '2026-12-08T12:00:00Z'
         }
         It 'only reads: no Graph call writes' {
-            $script:GraphCalls | ForEach-Object { $_ | Should -Match '^https://graph.microsoft.com/v1.0/(auditLogs/signIns|users)\?' }
+            $script:GraphCalls | ForEach-Object { $_ | Should -Match '^https://graph.microsoft.com/v1.0/users\?' }
+            $script:BulkRequests.method | Sort-Object -Unique | Should -Be 'GET'
+        }
+        It 'reads the sign-in log a day at a time' {
+            $script:BulkRequests.Count | Should -Be $script:Rules.signInDays
+            $script:BulkRequests[0].url | Should -Match '^/auditLogs/signIns\?\$top=999&\$select=.*&\$filter=createdDateTime%20ge%20'
         }
     }
 
@@ -250,12 +287,15 @@ Describe 'Business Premium security discovery' {
             $S.externalForwards | Should -BeNullOrEmpty
             ($S.flags | Where-Object level -EQ 'error').text | Should -Match 'Mailboxes'
         }
-        It 'stops reading the sign-in log after the page limit' {
-            $script:SignInPages = @(, @(& $SignIn 'alice' '203.0.113.10' 'GB'), @(& $SignIn 'bob' '203.0.113.10' 'GB'))
-            $Rules = $script:Rules.PSObject.Copy(); $Rules.maxSignInPages = 1
-            $Data = Get-CIPPBpSecurityDiscoveryData -TenantFilter 'contoso.example' -Rules $Rules
-            $Data.SignIns.Count | Should -Be 1
-            $Data.SignInsTruncated | Should -BeTrue
+        It 'says so when the sign-in log came back incomplete' {
+            $script:Partial = $true
+            $S = & $script:Snap
+            $S.flags.text | Should -Contain "The sign-in log was cut short: only the most recent 8 sign-ins were read."
+        }
+        It 'only mentions Entra ID P1 when that is the problem' {
+            $script:SignInsFail = $true
+            $S = & $script:Snap
+            ($S.flags | Where-Object level -EQ 'error').text | Should -Match 'It needs Entra ID P1'
         }
     }
 

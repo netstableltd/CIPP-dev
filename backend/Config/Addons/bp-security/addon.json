@@ -39,6 +39,7 @@
       "Get-CIPPTable",
       "Get-Tenants",
       "New-CIPPDbRequest",
+      "New-GraphBulkRequest",
       "New-GraphGetRequest",
       "Test-CIPPIntuneTemplate",
       "Write-LogMessage"
