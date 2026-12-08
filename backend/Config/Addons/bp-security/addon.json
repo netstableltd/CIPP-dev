@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "bp-security",
   "name": "Business Premium security",
-  "version": "0.2.0",
-  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings and loads the templates into CIPP's template library.",
+  "version": "0.3.0",
+  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings, loads the templates into CIPP's template library and takes a read-only discovery snapshot of a customer's tenant.",
   "author": "Netstable",
   "category": "Standard process",
   "cipp": {
@@ -24,16 +24,22 @@
     }
   ],
   "endpoints": [
+    "ExecBpSecurityDiscovery",
     "ExecBpSecuritySetup",
-    "ListBpSecurity"
+    "ListBpSecurity",
+    "ListBpSecurityDiscovery"
   ],
   "dependsOn": {
     "functions": [
       "Add-CIPPAzDataTableEntity",
       "Get-CIPPAzDataTableEntity",
+      "Get-CIPPDbItem",
       "Get-CippException",
       "Get-CippPartnerTenantInfo",
       "Get-CIPPTable",
+      "Get-Tenants",
+      "New-CIPPDbRequest",
+      "New-GraphGetRequest",
       "Test-CIPPIntuneTemplate",
       "Write-LogMessage"
     ],
@@ -43,6 +49,7 @@
       "src/components/CippComponents/CippApiResults",
       "src/components/CippComponents/CippFormComponent",
       "src/components/CippTable/CippDataTable",
+      "src/hooks/use-settings",
       "src/layouts/index"
     ]
   },
@@ -56,9 +63,13 @@
       "what": "Support mailbox and technicians (row bp-security / settings)."
     },
     {
+      "table": "BpSecuritySnapshots",
+      "what": "The last discovery snapshot per customer tenant (row <tenant domain> / latest): its users, admins, sign-in locations, older sign-ins, devices and forwarding, read from the tenant. Delete the table to remove them."
+    },
+    {
       "table": "CippReplacemap",
       "what": "CIPP's own Custom Variables %BP_BusinessName% and %BP_ShortName% for all tenants, changed through CIPP's Custom Variables endpoint. Uninstalling leaves them; delete them under CIPP > Custom Variables."
     }
   ],
-  "graphPermissions": "None in this version: it only writes CIPP's template library. Deploying to a tenant goes through CIPP Baselines and CIPP's existing access (GDAP)."
+  "graphPermissions": "None of its own. Discovery only reads, through CIPP's existing access (GDAP): CIPP's cached tenant data, the sign-in log (AuditLog.Read.All) and managers (User.Read.All). Deploying to a tenant goes through CIPP Baselines."
 }

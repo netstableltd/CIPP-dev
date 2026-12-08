@@ -11,7 +11,31 @@ check of who would be blocked before each wave, and tickets for the work done by
 
 What the baseline contains, and why: [The baseline](baseline.md).
 
-## This version (0.2.0): getting CIPP ready
+## Discovery (0.3.0)
+
+Pick a customer tenant at the top of CIPP, open **Community Additions > Business Premium security** and click
+**Run discovery**. It takes a read-only snapshot of the tenant: nothing in the tenant changes. You need the
+**Tenant.Administration.ReadWrite** permission to run it, and **Tenant.Administration.Read** to see it.
+
+* **To raise with the customer**: licensed people without Business Premium (or E3/E5), Conditional Access
+  policies already in place, people without MFA or approving only by text or call, accounts with no sign-in for 90
+  days, shared mailboxes that can be signed in to, admins without MFA, older sign-ins (for example a scanner sending
+  email), sign-ins from other countries and email forwarded outside the business.
+* **Ready check**: Business Premium coverage, security defaults (switched off when Conditional Access takes over),
+  the Conditional Access policies already there and a suggested approver.
+* **Tables** for accounts (with a suggestion: member of staff, leaver, shared, device or app), admin rights,
+  internet connections (one used by several people is probably an office), countries, older sign-ins and
+  forwarding. These pre-fill the questionnaire in the next version; the customer confirms every answer.
+
+Where the data comes from: CIPP's own cached tenant data (users, MFA, roles, mailboxes, devices, domains, security
+defaults, Conditional Access), plus the sign-in log for the last 30 days (needs Entra ID P1) and managers, read live.
+If CIPP's data is missing or more than 2 days old, the page says so: click **Refresh CIPP's data**, wait a few
+minutes and run discovery again. Each run replaces the tenant's last snapshot (table `BpSecuritySnapshots`).
+
+The rules (days, how many people make an office, which licences count, home countries) are in the `discovery`
+block of `baseline.json`.
+
+## Getting CIPP ready (0.2.0)
 
 Open **Community Additions > Business Premium security**. You need the **CIPP.AppSettings.ReadWrite** permission.
 
@@ -39,5 +63,5 @@ Open **Community Additions > Business Premium security**. You need the **CIPP.Ap
   * The templates also show in CIPP's own template pages, where you can tag them into a package. Updating keeps the
     tag.
 
-Customer onboarding (discovery, the questionnaire, the plan preview, applying and moving through the waves) comes
+The rest of customer onboarding (the questionnaire, the plan preview, applying and moving through the waves) comes
 in the next versions. How it will work: the plan's process flow and decision structure.
