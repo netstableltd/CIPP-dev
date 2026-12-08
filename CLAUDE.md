@@ -36,7 +36,9 @@ A fork of [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP) (CIPP-NG: PowerS
     `baseline.json` are fixed and must never change. No business is named in its files: they use CIPP custom variables
     `%BP_BusinessName%` and `%BP_ShortName%` (all tenants), filled in when the templates are loaded, and a test fails
     on "Netstable" or "NS-BP". The page uses CIPP's own components (CippFormComponent, CippDataTable, CippApiResults)
-    and saves the variables through CIPP's `ExecCippReplacemap`. 0.2.0 holds settings and loads the templates.
+    and saves the variables through CIPP's `ExecCippReplacemap`. 0.2.0 holds settings and loads the templates;
+    0.3.0 adds discovery (read-only tenant snapshot from CIPP's reporting-DB cache plus the live sign-in log, saved in
+    `BpSecuritySnapshots`; rules in `baseline.json` `discovery`).
   - Manager: Community Additions > Settings > Add-ons (`ListAddons`, `ExecAddon`, `ExecAddonDownload`).
   - Shared kit: `backend/Modules/CIPPCore/Public/AddonKit`, `AddonManager`, `frontend/src/components/CippAddons`,
     extension points in `frontend/src/utils/addon-extensions.js`.

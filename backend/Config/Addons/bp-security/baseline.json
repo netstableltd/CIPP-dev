@@ -98,6 +98,22 @@
     { "name": "TeamsGuestAccess", "default": true, "settings": { "AllowGuestUser": false } },
     { "name": "DisableGuests", "default": true, "settings": { "days": 90, "IncludeNeverSignedIn": false } }
   ],
+  "discovery": {
+    "_comment": "Discovery: a read-only snapshot of a customer's tenant taken before the questionnaire, which it pre-fills (each question's 'prefill' names a field). Most of it comes from CIPP's own cached tenant data; the sign-in log and managers are read live. Nothing in the tenant is changed.",
+    "signInDays": 30,
+    "maxSignInPages": 25,
+    "inactiveDays": 90,
+    "officeIpMinUsers": 2,
+    "homeCountries": ["GB"],
+    "modernClientApps": ["Browser", "Mobile Apps and Desktop clients"],
+    "authenticatorMethods": ["microsoftAuthenticatorPush", "microsoftAuthenticatorPasswordless"],
+    "strongMethods": ["microsoftAuthenticatorPush", "microsoftAuthenticatorPasswordless", "fido2", "passKeyDeviceBound", "passKeyDeviceBoundAuthenticator", "windowsHelloForBusiness", "softwareOneTimePasscode", "hardwareOneTimePasscode"],
+    "qualifyingSkus": {
+      "cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46": "Microsoft 365 Business Premium",
+      "05e9a617-0261-4cee-bb44-138d3ef5d965": "Microsoft 365 E3",
+      "06ebc4ee-1bb5-47dd-8120-11324bc54e06": "Microsoft 365 E5"
+    }
+  },
   "variables": {
     "_comment": "CIPP Custom Variables for all tenants (CIPP > Custom Variables, or the add-on's page). The add-on fills them into its files when it loads the templates, so CIPP's template library holds real names: %BP_ShortName%-BP starts every policy and group name. A tenant's own value for these is not used.",
     "BP_BusinessName": { "label": "Your business name", "required": true, "suggest": "partnerTenantName", "description": "Business Premium security add-on: your business name, shown to customers.", "help": "Customers see it in the questionnaire, the declaration and the staff email. Suggested from your CIPP partner tenant." },

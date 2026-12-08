@@ -17223,6 +17223,69 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ExecBpSecurityDiscovery": {
+      "post": {
+        "summary": "ExecBpSecurityDiscovery",
+        "operationId": "ExecBpSecurityDiscovery",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): discovery. Takes a read-only snapshot of the tenant in tenantFilter (users, MFA, admins, sign-in locations, older sign-ins, devices, forwarding, licences, security defaults and Conditional Access) from CIPP's cached tenant data plus the live sign-in log and managers, saves it as the tenant's latest snapshot and returns it. Nothing in the tenant changes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.ReadWrite"
+      }
+    },
     "/api/ExecBpSecuritySetup": {
       "post": {
         "summary": "ExecBpSecuritySetup",
@@ -48812,6 +48875,52 @@
           }
         ],
         "x-cipp-role": "CIPP.AppSettings.Read"
+      }
+    },
+    "/api/ListBpSecurityDiscovery": {
+      "get": {
+        "summary": "ListBpSecurityDiscovery",
+        "operationId": "ListBpSecurityDiscovery",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): the last discovery snapshot saved for the tenant in tenantFilter (Snapshot is null if discovery hasn't been run there).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
       }
     },
     "/api/ListBrandingPresets": {
