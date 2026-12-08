@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA05 Require a managed device on Windows and macOS",
+  "displayName": "%BP_ShortName%-BP CA05 Require a managed device on Windows and macOS",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -9,8 +9,8 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass",
-        "NS-BP Exclude Device compliance"
+        "%BP_ShortName%-BP Exclude Break-glass",
+        "%BP_ShortName%-BP Exclude Device compliance"
       ],
       "includeRoles": [],
       "excludeRoles": [

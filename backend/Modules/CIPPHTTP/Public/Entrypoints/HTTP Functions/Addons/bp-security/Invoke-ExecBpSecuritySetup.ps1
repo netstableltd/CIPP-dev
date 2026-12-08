@@ -5,7 +5,7 @@ function Invoke-ExecBpSecuritySetup {
     .ROLE
         CIPP.AppSettings.ReadWrite
     .DESCRIPTION
-        Community Additions > Business Premium security (add-on bp-security): set-up. Action InstallTemplates loads the NS-BP group, Conditional Access and Intune templates into CIPP's template library (new and changed ones only; templates the add-on didn't write are never touched, and no tenant changes). Action SaveSettings saves Settings (support mailbox, Atera technicians) in table AddonSettings.
+        Community Additions > Business Premium security (add-on bp-security): set-up. Action InstallTemplates loads the add-on's group, Conditional Access and Intune templates into CIPP's template library (new and changed ones only; templates the add-on didn't write are never touched, and no tenant changes). InstallTemplates needs the CIPP Custom Variables %BP_BusinessName% and %BP_ShortName% set for all tenants first, as they go in every template (they are saved through CIPP's own ExecCippReplacemap). Action SaveSettings saves Settings (support mailbox, technicians) in table AddonSettings.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -14,11 +14,15 @@ function Invoke-ExecBpSecuritySetup {
     try {
         switch ($Request.Body.Action) {
             'InstallTemplates' {
-                $Results = @(Install-CIPPBpSecurityTemplate -Install)
+                $Config = Get-CIPPBpSecurityConfig
+                if (-not $Config.Ready) {
+                    return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = "Set the add-on's CIPP variables first: they go in every template name. $($Config.Problems -join ' ')" } })
+                }
+                $Results = @(Install-CIPPBpSecurityTemplate -Install -Config $Config)
                 $Created = @($Results | Where-Object Action -EQ 'Created').Count
                 $Updated = @($Results | Where-Object Action -EQ 'Updated').Count
                 $Skipped = @($Results | Where-Object Action -EQ 'Skipped')
-                $Message = "NS-BP templates: $Created added, $Updated updated, $(@($Results | Where-Object Status -EQ 'UpToDate').Count) already up to date."
+                $Message = "$($Config.Prefix) templates: $Created added, $Updated updated, $(@($Results | Where-Object Status -EQ 'UpToDate').Count) already up to date."
                 if ($Skipped) { $Message += " Not loaded: $(($Skipped | ForEach-Object { "$($_.Name) ($($_.Status))" }) -join ', ')." }
                 Write-LogMessage -headers $Request.Headers -API $APIName -tenant 'Global' -message $Message -Sev $(if ($Skipped) { 'Warning' } else { 'Info' })
                 return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::OK; Body = @{ Results = $Message; Templates = $Results } })

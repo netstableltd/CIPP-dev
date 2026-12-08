@@ -1,28 +1,28 @@
 {
-  "_comment": "Netstable Business Premium security baseline. Every customer gets this; questionnaire answers (questions.json) only switch items on or off, pick a variant or fill in values. Explained for people in docs/user-documentation/addons/bp-security/baseline.md.",
+  "_comment": "Business Premium security baseline. Every customer gets this; questionnaire answers (questions.json) only switch items on or off, pick a variant or fill in values. Explained for people in docs/user-documentation/addons/bp-security/baseline.md.",
   "schema": 1,
   "version": "1.0.0",
-  "prefix": "NS-BP",
+  "prefix": "%BP_ShortName%-BP",
   "licence": "Microsoft 365 Business Premium (Entra ID P1, Intune P1, Defender for Business, Defender for Office 365 P1). No risk-based policies or PIM: those need Entra ID P2.",
   "groups": [
-    { "templateId": "90285405-bb0e-42d9-914d-6eae034cff38", "name": "NS-BP Exclude Break-glass", "purpose": "The two emergency admin accounts. Excluded from every NS-BP policy.", "members": "breakGlass" },
-    { "templateId": "9360030e-4e5a-4d26-98ec-d5e92e4503d8", "name": "NS-BP Exclude MFA", "purpose": "Service accounts that cannot do MFA (for example a scanner mailbox). Each needs a reason and a review date.", "members": "answer:people.serviceAccounts" },
-    { "templateId": "6972bf87-c8a6-4c33-b48b-dba548320040", "name": "NS-BP Exclude Legacy auth", "purpose": "Accounts still using old sign-in methods while the device or app is replaced. Temporary.", "members": "answer:apps.legacyKeep" },
-    { "templateId": "ba1c342d-e044-4096-bedc-905d50c2d0a3", "name": "NS-BP Exclude Country block", "purpose": "People travelling outside the allowed countries. Add before the trip, remove after.", "members": "answer:locations.travellers" },
-    { "templateId": "bf9fdeec-1d3a-4f0a-b2de-ff1c35464c82", "name": "NS-BP Exclude Device compliance", "purpose": "People allowed to use Microsoft 365 on an unmanaged Windows or Mac computer.", "members": "answer:devices.unmanagedAllowed" },
-    { "templateId": "cfe8d7fc-bea8-4ac5-b303-075d3e2119d3", "name": "NS-BP Exclude App protection", "purpose": "People exempt from app protection on their phone. Should normally be empty.", "members": "none" },
-    { "templateId": "72dd308a-e236-448d-98b2-0f96a7c1851b", "name": "NS-BP Exclude Device code", "purpose": "Accounts for meeting-room or shared devices that sign in with a code.", "members": "answer:apps.deviceCode" },
-    { "templateId": "ed385d22-693e-4ef7-a9e6-c1ecd22a921e", "name": "NS-BP Pilot", "purpose": "The people who get wave 2 a few days before everyone else.", "members": "answer:people.pilot" }
+    { "templateId": "90285405-bb0e-42d9-914d-6eae034cff38", "name": "%BP_ShortName%-BP Exclude Break-glass", "purpose": "The two emergency admin accounts. Excluded from every %BP_ShortName%-BP policy.", "members": "breakGlass" },
+    { "templateId": "9360030e-4e5a-4d26-98ec-d5e92e4503d8", "name": "%BP_ShortName%-BP Exclude MFA", "purpose": "Service accounts that cannot do MFA (for example a scanner mailbox). Each needs a reason and a review date.", "members": "answer:people.serviceAccounts" },
+    { "templateId": "6972bf87-c8a6-4c33-b48b-dba548320040", "name": "%BP_ShortName%-BP Exclude Legacy auth", "purpose": "Accounts still using old sign-in methods while the device or app is replaced. Temporary.", "members": "answer:apps.legacyKeep" },
+    { "templateId": "ba1c342d-e044-4096-bedc-905d50c2d0a3", "name": "%BP_ShortName%-BP Exclude Country block", "purpose": "People travelling outside the allowed countries. Add before the trip, remove after.", "members": "answer:locations.travellers" },
+    { "templateId": "bf9fdeec-1d3a-4f0a-b2de-ff1c35464c82", "name": "%BP_ShortName%-BP Exclude Device compliance", "purpose": "People allowed to use Microsoft 365 on an unmanaged Windows or Mac computer.", "members": "answer:devices.unmanagedAllowed" },
+    { "templateId": "cfe8d7fc-bea8-4ac5-b303-075d3e2119d3", "name": "%BP_ShortName%-BP Exclude App protection", "purpose": "People exempt from app protection on their phone. Should normally be empty.", "members": "none" },
+    { "templateId": "72dd308a-e236-448d-98b2-0f96a7c1851b", "name": "%BP_ShortName%-BP Exclude Device code", "purpose": "Accounts for meeting-room or shared devices that sign in with a code.", "members": "answer:apps.deviceCode" },
+    { "templateId": "ed385d22-693e-4ef7-a9e6-c1ecd22a921e", "name": "%BP_ShortName%-BP Pilot", "purpose": "The people who get wave 2 a few days before everyone else.", "members": "answer:people.pilot" }
   ],
   "namedLocations": [
-    { "templateId": "d4b73304-e8db-42cc-a479-5e01e9ba7c59", "name": "NS-BP Allowed countries", "type": "country", "fill": "answer:locations.countries", "default": ["GB"] },
-    { "templateId": "1ec296c8-5a72-4edb-a774-81c41167b09a", "name": "NS-BP Office IPs", "type": "ip", "trusted": true, "fill": "answer:locations.officeIps", "token": "%BP_OfficeIP%" }
+    { "templateId": "d4b73304-e8db-42cc-a479-5e01e9ba7c59", "name": "%BP_ShortName%-BP Allowed countries", "type": "country", "fill": "answer:locations.countries", "default": ["GB"] },
+    { "templateId": "1ec296c8-5a72-4edb-a774-81c41167b09a", "name": "%BP_ShortName%-BP Office IPs", "type": "ip", "trusted": true, "fill": "answer:locations.officeIps", "token": "%BP_OfficeIP%" }
   ],
   "breakGlass": {
     "accounts": 2,
     "naming": "Cloud-only accounts on the tenant's onmicrosoft.com domain, not named after a person.",
     "role": "Global Administrator",
-    "signIn": "Long random password held in Netstable's password manager, split between two people; one FIDO2 key per account if the customer has them.",
+    "signIn": "Long random password held in %BP_BusinessName%'s password manager, split between two people; one FIDO2 key per account if the customer has them.",
     "monitoring": "CIPP alert on any sign-in by either account."
   },
   "deploy": {
@@ -61,7 +61,7 @@
     { "name": "AddDKIM", "default": true },
     { "name": "DisableTenantCreation", "default": true },
     { "name": "DisableSecurityGroupUsers", "default": true },
-    { "name": "OauthConsent", "default": true, "settings": { "AllowedApps": "" }, "note": "Users can no longer approve apps themselves. The Netstable customer portal app is approved first." },
+    { "name": "OauthConsent", "default": true, "settings": { "AllowedApps": "" }, "note": "Users can no longer approve apps themselves. The customer portal app is approved first." },
     { "name": "EnableAppConsentRequests", "default": true, "settings": { "ReviewerRoles": ["Global Administrator"] } },
     { "name": "AuthMethodsPolicyMigration", "default": true },
     { "name": "AuthMethodsSettings", "default": true, "settings": { "ReportSuspiciousActivity": "enabled", "SystemCredential": "enabled" } },
@@ -84,11 +84,11 @@
     { "name": "EnableMailTips", "default": true, "settings": { "MailTipsLargeAudienceThreshold": 25 } },
     { "name": "EXODisableAutoForwarding", "default": true },
     { "name": "DisableBasicAuthSMTP", "default": true },
-    { "name": "SafeLinksPolicy", "default": true, "settings": { "name": "NS-BP Safe Links", "AllowClickThrough": false, "DisableUrlRewrite": false, "EnableOrganizationBranding": false } },
-    { "name": "SafeAttachmentPolicy", "default": true, "settings": { "name": "NS-BP Safe Attachments", "SafeAttachmentAction": "Block", "QuarantineTag": "AdminOnlyAccessPolicy", "Redirect": false } },
+    { "name": "SafeLinksPolicy", "default": true, "settings": { "name": "%BP_ShortName%-BP Safe Links", "AllowClickThrough": false, "DisableUrlRewrite": false, "EnableOrganizationBranding": false } },
+    { "name": "SafeAttachmentPolicy", "default": true, "settings": { "name": "%BP_ShortName%-BP Safe Attachments", "SafeAttachmentAction": "Block", "QuarantineTag": "AdminOnlyAccessPolicy", "Redirect": false } },
     { "name": "AtpPolicyForO365", "default": true, "settings": { "AllowSafeDocsOpen": false } },
-    { "name": "AntiPhishPolicy", "default": true, "settings": { "name": "NS-BP Anti-phishing", "PhishThresholdLevel": 2, "EnableFirstContactSafetyTips": true, "EnableSimilarUsersSafetyTips": true, "EnableSimilarDomainsSafetyTips": true, "EnableUnusualCharactersSafetyTips": true, "AuthenticationFailAction": "MoveToJmf", "SpoofQuarantineTag": "DefaultFullAccessWithNotificationPolicy", "TargetedUserProtectionAction": "Quarantine", "TargetedUserQuarantineTag": "DefaultFullAccessWithNotificationPolicy", "TargetedDomainProtectionAction": "Quarantine", "TargetedDomainQuarantineTag": "DefaultFullAccessWithNotificationPolicy", "MailboxIntelligenceProtectionAction": "MoveToJmf", "MailboxIntelligenceQuarantineTag": "DefaultFullAccessPolicy" } },
-    { "name": "MalwareFilterPolicy", "default": true, "settings": { "name": "NS-BP Malware filter", "FileTypeAction": "Reject", "QuarantineTag": "AdminOnlyAccessPolicy", "EnableInternalSenderAdminNotifications": false, "EnableExternalSenderAdminNotifications": false } },
+    { "name": "AntiPhishPolicy", "default": true, "settings": { "name": "%BP_ShortName%-BP Anti-phishing", "PhishThresholdLevel": 2, "EnableFirstContactSafetyTips": true, "EnableSimilarUsersSafetyTips": true, "EnableSimilarDomainsSafetyTips": true, "EnableUnusualCharactersSafetyTips": true, "AuthenticationFailAction": "MoveToJmf", "SpoofQuarantineTag": "DefaultFullAccessWithNotificationPolicy", "TargetedUserProtectionAction": "Quarantine", "TargetedUserQuarantineTag": "DefaultFullAccessWithNotificationPolicy", "TargetedDomainProtectionAction": "Quarantine", "TargetedDomainQuarantineTag": "DefaultFullAccessWithNotificationPolicy", "MailboxIntelligenceProtectionAction": "MoveToJmf", "MailboxIntelligenceQuarantineTag": "DefaultFullAccessPolicy" } },
+    { "name": "MalwareFilterPolicy", "default": true, "settings": { "name": "%BP_ShortName%-BP Malware filter", "FileTypeAction": "Reject", "QuarantineTag": "AdminOnlyAccessPolicy", "EnableInternalSenderAdminNotifications": false, "EnableExternalSenderAdminNotifications": false } },
     { "name": "UserSubmissions", "default": true, "settings": { "state": "enable", "reportDestination": "Mailbox", "email": "%BP_ReportPhishMailbox%" } },
     { "name": "DisableSharePointLegacyAuth", "default": true },
     { "name": "sharingCapability", "default": true, "settings": { "Level": "existingExternalUserSharingOnly" } },
@@ -98,20 +98,25 @@
     { "name": "TeamsGuestAccess", "default": true, "settings": { "AllowGuestUser": false } },
     { "name": "DisableGuests", "default": true, "settings": { "days": 90, "IncludeNeverSignedIn": false } }
   ],
+  "variables": {
+    "_comment": "CIPP Custom Variables for all tenants (CIPP > Custom Variables, or the add-on's page). The add-on fills them into its files when it loads the templates, so CIPP's template library holds real names: %BP_ShortName%-BP starts every policy and group name. A tenant's own value for these is not used.",
+    "BP_BusinessName": { "label": "Your business name", "required": true, "suggest": "partnerTenantName", "description": "Business Premium security add-on: your business name, shown to customers.", "help": "Customers see it in the questionnaire, the declaration and the staff email. Suggested from your CIPP partner tenant." },
+    "BP_ShortName": { "label": "Short name for policy and group names", "required": true, "pattern": "^[A-Za-z0-9]{2,6}$", "patternMessage": "must be 2 to 6 letters or numbers", "description": "Business Premium security add-on: starts every policy and group name (AB gives AB-BP).", "help": "Goes in front of every policy and group name the add-on creates: AB gives 'AB-BP CA01 Require MFA for all users'. Don't change it once customers have the policies, or they get a second copy." }
+  },
   "settings": {
     "_comment": "Values set per CIPP instance in the add-on's settings, never in this public file.",
-    "supportMailbox": { "label": "Netstable support mailbox (phishing reports go here when the customer picks Netstable)", "type": "email", "required": true },
-    "ateraLead": { "label": "Atera technician for lead tickets (email)", "type": "email", "required": false },
-    "ateraTechnician": { "label": "Atera technician for technician tickets (email)", "type": "email", "required": false }
+    "supportMailbox": { "label": "Your support mailbox", "type": "email", "required": true, "help": "Staff phishing reports go here when a customer picks you instead of an internal address." },
+    "leadTechnician": { "label": "Lead technician (email)", "type": "email", "required": false, "help": "Gets the tickets for reviewing answers, the pilot and switching policies on. Blank leaves them unassigned." },
+    "technician": { "label": "Technician (email)", "type": "email", "required": false, "help": "Gets the routine tickets: security keys, the staff email, device enrolment. Blank leaves them unassigned." }
   },
-  "atera": {
-    "_comment": "Each task becomes one Atera ticket on the customer mapped to the tenant (Integrations > Atera), raised when its stage starts, so the queue only holds work that can be done now. The technician is picked per ticket in CIPP before raising; 'assign' is the default. Ticket status is read back to show progress in CIPP and the portal. The ticket-create fields are to be confirmed with one test ticket: the API reference is incomplete.",
+  "tickets": {
+    "_comment": "Each task becomes one ticket on the customer mapped to the tenant, raised when its stage starts, so the queue only holds work that can be done now. First ticket system: Atera (Integrations > Atera); others to follow. The technician is picked per ticket in CIPP before raising; 'assign' is the default. Ticket status is read back to show progress in CIPP and the portal. The Atera ticket-create fields are to be confirmed with one test ticket: the API reference is incomplete.",
     "titlePrefix": "M365 security: ",
     "ticketType": "Change",
     "ticketImpact": "Minor",
     "ticketStatus": "Open",
     "endUser": "answer:contacts.approver",
-    "assignees": { "lead": "The engagement lead (Dave by default)", "technician": "Any Netstable technician" }
+    "assignees": { "lead": "The engagement lead (the lead technician setting)", "technician": "Any technician (the technician setting)" }
   },
   "stages": ["invite", "review", "build", "impact", "enforce", "handover"],
   "tasks": [
@@ -121,16 +126,16 @@
     { "id": "stage-impact", "always": true, "stage": "impact", "assign": "lead", "priority": "Medium", "estimateMinutes": 30, "title": "Check impact before enforcing", "text": "After 7 to 14 days in report-only, review who would be blocked and MFA registration, then fix or exclude.", "doneWhen": "No unexplained 'would block' results and everyone in the pilot group has registered MFA." },
     { "id": "stage-wave1", "always": true, "stage": "enforce", "assign": "lead", "priority": "High", "estimateMinutes": 20, "title": "Enforce wave 1 (admins, legacy sign-in, device code)", "text": "Switch on CA02, CA03 and CA09. Watch sign-in failures for 1 day.", "doneWhen": "A day with no unexpected failures." },
     { "id": "stage-wave2", "always": true, "stage": "enforce", "assign": "lead", "priority": "High", "estimateMinutes": 30, "title": "Enforce wave 2 (MFA for everyone)", "text": "Switch on CA01 and CA08 for the pilot group, then everyone. Watch sign-in failures for 2 days.", "doneWhen": "Two days with no unexpected failures." },
-    { "id": "stage-wave3", "always": true, "stage": "enforce", "assign": "lead", "priority": "High", "estimateMinutes": 30, "title": "Enforce wave 3 (countries, devices, phones)", "text": "Switch on the remaining NS-BP policies. Watch sign-in failures for 2 days.", "doneWhen": "Two days with no unexpected failures." },
+    { "id": "stage-wave3", "always": true, "stage": "enforce", "assign": "lead", "priority": "High", "estimateMinutes": 30, "title": "Enforce wave 3 (countries, devices, phones)", "text": "Switch on the remaining %BP_ShortName%-BP policies. Watch sign-in failures for 2 days.", "doneWhen": "Two days with no unexpected failures." },
     { "id": "stage-handover", "always": true, "stage": "handover", "assign": "lead", "priority": "Low", "estimateMinutes": 30, "title": "Hand over and set the review date", "text": "Publish the as-built page in the portal, turn on CIPP drift alerts, record the baseline version and set the review date.", "doneWhen": "The customer can see the as-built page and drift alerts are on." },
-    { "id": "breakglass", "always": true, "stage": "build", "assign": "lead", "priority": "High", "estimateMinutes": 20, "title": "Create break-glass accounts", "text": "Create the two break-glass accounts, add them to NS-BP Exclude Break-glass, store the passwords in the password manager and turn on the CIPP sign-in alert.", "doneWhen": "Both accounts can sign in and are in the exclusion group." },
+    { "id": "breakglass", "always": true, "stage": "build", "assign": "lead", "priority": "High", "estimateMinutes": 20, "title": "Create break-glass accounts", "text": "Create the two break-glass accounts, add them to %BP_ShortName%-BP Exclude Break-glass, store the passwords in the password manager and turn on the CIPP sign-in alert.", "doneWhen": "Both accounts can sign in and are in the exclusion group." },
     { "id": "security-defaults", "always": true, "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 15, "title": "Check Security Defaults and per-user MFA", "text": "Security Defaults are turned off when the CA policies are deployed. Check per-user MFA is off for everyone, so it doesn't override Conditional Access.", "doneWhen": "Security Defaults off, per-user MFA off for all users." },
     { "id": "dmarc", "always": true, "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 30, "title": "Set up DMARC", "text": "Publish DMARC for each sending domain at p=none with reporting. Move to quarantine after 4 weeks of clean reports (a follow-up ticket).", "doneWhen": "DMARC record published for every sending domain." },
     { "id": "smtp-devices", "stage": "build", "assign": "technician", "priority": "High", "estimateMinutes": 60, "title": "Move scanners and apps off password sign-in", "text": "Move the scanners and apps the customer listed to direct send or an SMTP relay connector, and test each one, before legacy sign-in and SMTP AUTH are blocked.", "doneWhen": "Each listed device or app sends email without SMTP AUTH." },
     { "id": "defender-onboarding", "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 45, "title": "Onboard computers to Defender for Business", "text": "Onboard Windows devices with the Intune endpoint detection policy and connect Defender to Intune.", "doneWhen": "Every Windows device shows as onboarded in Defender." },
     { "id": "autopilot", "stage": "handover", "assign": "technician", "priority": "Low", "estimateMinutes": 30, "title": "Register laptops in Autopilot", "text": "Register company laptops in Autopilot so replacements arrive managed.", "doneWhen": "Every company laptop is listed in Autopilot." },
     { "id": "tap", "always": true, "stage": "enforce", "assign": "technician", "priority": "Medium", "estimateMinutes": 15, "title": "Temporary Access Passes for remote staff", "text": "Give a Temporary Access Pass to anyone who must set up MFA outside the office once CA08 is enforced.", "doneWhen": "Everyone has registered MFA." },
-    { "id": "comms", "stage": "enforce", "assign": "technician", "priority": "Medium", "estimateMinutes": 20, "title": "Email staff about the changes", "text": "Send (or give the customer) the staff email with the dates and a link to the portal's set-up guides, at least 5 working days before wave 2. It must say: only you should know your password and approve your sign-ins; never share them, even with a manager or colleague; if you lose your phone or key, or are locked out, Netstable can give you a one-off Temporary Access Pass within minutes.", "doneWhen": "Email sent and the date recorded." },
+    { "id": "comms", "stage": "enforce", "assign": "technician", "priority": "Medium", "estimateMinutes": 20, "title": "Email staff about the changes", "text": "Send (or give the customer) the staff email with the dates and a link to the portal's set-up guides, at least 5 working days before wave 2. It must say: only you should know your password and approve your sign-ins; never share them, even with a manager or colleague; if you lose your phone or key, or are locked out, %BP_BusinessName% can give you a one-off Temporary Access Pass within minutes.", "doneWhen": "Email sent and the date recorded." },
     { "id": "leavers", "stage": "review", "assign": "technician", "priority": "Medium", "estimateMinutes": 20, "title": "Block accounts of leavers", "text": "Block sign-in for accounts the customer marked as leavers, then follow the leaver process with the customer.", "doneWhen": "Every leaver account is blocked and the leaver process started." },
     { "id": "shared-accounts", "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 30, "title": "Replace shared accounts", "text": "Convert shared accounts to shared mailboxes (shared-mailbox add-on) or give each person their own account.", "doneWhen": "No shared sign-in accounts left." },
     { "id": "remove-admin", "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 15, "title": "Remove admin rights", "text": "Remove admin roles from the people the customer marked. Check each has a normal account to use.", "doneWhen": "Only the agreed people hold admin roles." },
@@ -139,8 +144,8 @@
     { "id": "phone-enrolment", "stage": "build", "assign": "technician", "priority": "Low", "estimateMinutes": 60, "title": "Set up company phone enrolment", "text": "Set up enrolment for company phones (Apple Business Manager or Android Enterprise).", "doneWhen": "A test phone enrols and gets the policies." },
     { "id": "upgrade-clients", "stage": "build", "assign": "technician", "priority": "High", "estimateMinutes": 30, "title": "Upgrade old mail apps", "text": "Upgrade old Outlook versions or phone mail apps that use legacy sign-in.", "doneWhen": "No legacy sign-ins from those people in the last 7 days." },
     { "id": "investigate-legacy", "stage": "review", "assign": "technician", "priority": "High", "estimateMinutes": 30, "title": "Identify unknown legacy sign-ins", "text": "Work out what the legacy sign-ins the customer didn't recognise are, from the sign-in logs and with the customer.", "doneWhen": "Each one is identified and has a fix or an agreed exception." },
-    { "id": "device-code-accounts", "stage": "build", "assign": "technician", "priority": "Low", "estimateMinutes": 15, "title": "Exclude meeting-room devices from device code block", "text": "List the meeting-room or shared-device accounts and add them to NS-BP Exclude Device code.", "doneWhen": "The accounts are in the group." },
+    { "id": "device-code-accounts", "stage": "build", "assign": "technician", "priority": "Low", "estimateMinutes": 15, "title": "Exclude meeting-room devices from device code block", "text": "List the meeting-room or shared-device accounts and add them to %BP_ShortName%-BP Exclude Device code.", "doneWhen": "The accounts are in the group." },
     { "id": "remove-forwarding", "stage": "build", "assign": "technician", "priority": "High", "estimateMinutes": 15, "title": "Remove external forwarding", "text": "Remove the external forwarding the customer asked to stop.", "doneWhen": "None of the listed mailboxes forward outside the business." },
-    { "id": "forwarding-exception", "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 20, "title": "Allow forwarding for named mailboxes only", "text": "Leave automatic forwarding blocked in the default outbound spam policy (CIPP checks this for drift). Add a custom outbound spam policy named NS-BP Allow forwarding, with forwarding on, that applies only to the mailboxes the customer named. Record each mailbox and why in the as-built record.", "doneWhen": "Forwarding works for the named mailboxes and is blocked for a test mailbox." }
+    { "id": "forwarding-exception", "stage": "build", "assign": "technician", "priority": "Medium", "estimateMinutes": 20, "title": "Allow forwarding for named mailboxes only", "text": "Leave automatic forwarding blocked in the default outbound spam policy (CIPP checks this for drift). Add a custom outbound spam policy named %BP_ShortName%-BP Allow forwarding, with forwarding on, that applies only to the mailboxes the customer named. Record each mailbox and why in the as-built record.", "doneWhen": "Forwarding works for the named mailboxes and is blocked for a test mailbox." }
   ]
 }

@@ -17230,7 +17230,7 @@
         "tags": [
           "Addons > bp-security"
         ],
-        "description": "Community Additions > Business Premium security (add-on bp-security): set-up. Action InstallTemplates loads the NS-BP group, Conditional Access and Intune templates into CIPP's template library (new and changed ones only; templates the add-on didn't write are never touched, and no tenant changes). Action SaveSettings saves Settings (support mailbox, Atera technicians) in table AddonSettings.",
+        "description": "Community Additions > Business Premium security (add-on bp-security): set-up. Action InstallTemplates loads the add-on's group, Conditional Access and Intune templates into CIPP's template library (new and changed ones only; templates the add-on didn't write are never touched, and no tenant changes). InstallTemplates needs the CIPP Custom Variables %BP_BusinessName% and %BP_ShortName% set for all tenants first, as they go in every template (they are saved through CIPP's own ExecCippReplacemap). Action SaveSettings saves Settings (support mailbox, technicians) in table AddonSettings.",
         "requestBody": {
           "required": false,
           "content": {
@@ -48780,7 +48780,7 @@
         "tags": [
           "Addons > bp-security"
         ],
-        "description": "Community Additions > Business Premium security (add-on bp-security): the add-on's set-up state. Returns the baseline and questionnaire versions, the settings (Settings, with Definitions from baseline.json) and each NS-BP template's state in CIPP's template library (Templates: Kind, Name, TemplateId, Status Missing / UpToDate / Outdated / Conflict / Invalid). Reads only.",
+        "description": "Community Additions > Business Premium security (add-on bp-security): the add-on's set-up state. Returns the baseline and questionnaire versions; the CIPP Custom Variables it uses (Variables: name, label, help, pattern, value for all tenants, and a suggested business name from CIPP's partner tenant while none is set), whether they are ready and what they give (Ready, Problems, Prefix); its own settings (Settings, with Definitions from baseline.json); and each template's state in CIPP's template library (Templates: Kind, Name, TemplateId, Status Missing / UpToDate / Outdated / Conflict / Invalid). Reads only.",
         "responses": {
           "200": {
             "description": "Success",

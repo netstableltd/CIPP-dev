@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA06 Require app protection on phones and tablets",
+  "displayName": "%BP_ShortName%-BP CA06 Require app protection on phones and tablets",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -9,8 +9,8 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass",
-        "NS-BP Exclude App protection"
+        "%BP_ShortName%-BP Exclude Break-glass",
+        "%BP_ShortName%-BP Exclude App protection"
       ],
       "includeRoles": [],
       "excludeRoles": []

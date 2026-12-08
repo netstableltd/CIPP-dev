@@ -4,11 +4,12 @@ function Get-CIPPBpSecurityTemplateEntity {
         The rows the Business Premium security add-on keeps in CIPP's template library.
 
     .DESCRIPTION
-        One row per NS-BP group, Conditional Access template and Intune template in baseline.json, in the
+        One row per group, Conditional Access template and Intune template in baseline.json, in the
         same shape CIPP's own template pages write (table templates, PartitionKey GroupTemplate, CATemplate
         or IntuneTemplate). RowKey and GUID are the fixed templateId from baseline.json, so a customer's
         CIPP baseline can point at them and they never change between versions. Source marks them as the
-        add-on's, and SHA is a hash of the JSON, used to tell whether a stored row is up to date.
+        add-on's, and SHA is a hash of the JSON, used to tell whether a stored row is up to date. Names carry this
+        instance's %BP_ShortName% (see Get-CIPPBpSecurityConfig), so changing it makes every row out of date.
 
     .OUTPUTS
         One PSCustomObject per template: Kind (Group, ConditionalAccess, Intune), Name, TemplateId, Entity
@@ -61,13 +62,13 @@ function Get-CIPPBpSecurityTemplateEntity {
     }
 
     foreach ($Ca in $Config.Baseline.conditionalAccess | Where-Object { $_.templateId }) {
-        $Template = Get-Content -Path (Join-Path $Config.Path "$($Ca.id).json") -Raw | ConvertFrom-Json
+        $Template = Read-CIPPBpSecurityFile -Path (Join-Path $Config.Path "$($Ca.id).json") -Variables $Config.Variables | ConvertFrom-Json
         $Json = $Template | ConvertTo-Json -Depth 100 -Compress
         & $Row 'ConditionalAccess' $Template.displayName $Ca.templateId 'CATemplate' $Json
     }
 
     foreach ($Intune in $Config.Baseline.intune | Where-Object { $_.templateId }) {
-        $Template = Get-Content -Path (Join-Path $Config.Path "$($Intune.id).json") -Raw | ConvertFrom-Json
+        $Template = Read-CIPPBpSecurityFile -Path (Join-Path $Config.Path "$($Intune.id).json") -Variables $Config.Variables | ConvertFrom-Json
         $Json = [ordered]@{
             Displayname = $Template.Displayname
             Description = $Template.Description

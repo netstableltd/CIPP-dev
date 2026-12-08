@@ -32,8 +32,11 @@ A fork of [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP) (CIPP-NG: PowerS
     resets, makes a Password Pusher link (own days/views/passphrase settings, server from Settings > Integrations),
     returns the link and a message for the customer.
   - `bp-security`: Business Premium security onboarding, built on CIPP Baselines (one baseline per customer, stages =
-    waves). Baseline, questionnaire and NS-BP templates in `backend/Config/Addons/bp-security`; template IDs in
-    `baseline.json` are fixed and must never change. 0.1.0 loads the templates into CIPP's library and holds settings.
+    waves). Baseline, questionnaire and templates in `backend/Config/Addons/bp-security`; template IDs in
+    `baseline.json` are fixed and must never change. No business is named in its files: they use CIPP custom variables
+    `%BP_BusinessName%` and `%BP_ShortName%` (all tenants), filled in when the templates are loaded, and a test fails
+    on "Netstable" or "NS-BP". The page uses CIPP's own components (CippFormComponent, CippDataTable, CippApiResults)
+    and saves the variables through CIPP's `ExecCippReplacemap`. 0.2.0 holds settings and loads the templates.
   - Manager: Community Additions > Settings > Add-ons (`ListAddons`, `ExecAddon`, `ExecAddonDownload`).
   - Shared kit: `backend/Modules/CIPPCore/Public/AddonKit`, `AddonManager`, `frontend/src/components/CippAddons`,
     extension points in `frontend/src/utils/addon-extensions.js`.

@@ -4,7 +4,7 @@ function Get-CIPPBpSecuritySettings {
         The Business Premium security add-on's settings for this CIPP instance.
 
     .DESCRIPTION
-        The settings defined in baseline.json (settings: support mailbox, Atera technicians), with the values
+        The settings defined in baseline.json (settings: support mailbox, technicians), with the values
         saved in table AddonSettings (row bp-security / settings). Values live only in the instance, never in
         the add-on's files.
 
@@ -18,7 +18,7 @@ function Get-CIPPBpSecuritySettings {
     [CmdletBinding()]
     param($Config)
 
-    if (-not $Config) { $Config = Get-CIPPBpSecurityConfig }
+    if (-not $Config) { $Config = Get-CIPPBpSecurityConfig -Raw }
     $Names = @($Config.Baseline.settings.PSObject.Properties.Name | Where-Object { $_ -ne '_comment' })
 
     $SavedValues = $null

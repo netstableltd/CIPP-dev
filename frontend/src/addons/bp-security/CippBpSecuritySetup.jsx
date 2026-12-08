@@ -1,183 +1,264 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
 import {
   Alert,
   Button,
   Card,
   CardContent,
-  Chip,
+  CardHeader,
+  Divider,
   Skeleton,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  TextField,
   Typography,
 } from '@mui/material'
+import { useForm } from 'react-hook-form'
 import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
+import { CippFormComponent } from '../../components/CippComponents/CippFormComponent'
+import { CippApiResults } from '../../components/CippComponents/CippApiResults'
+import { CippDataTable } from '../../components/CippTable/CippDataTable'
 
-const kindLabel = { Group: 'Group', ConditionalAccess: 'Conditional Access', Intune: 'Intune' }
+const kindLabel = {
+  Group: 'Group',
+  ConditionalAccess: 'Conditional Access',
+  Intune: 'Intune',
+}
 
-const statusInfo = {
-  UpToDate: { label: 'Loaded', color: 'success' },
-  Missing: { label: 'Not loaded', color: 'warning' },
-  Outdated: { label: 'Newer version available', color: 'warning' },
-  Conflict: { label: 'Another template uses this ID', color: 'error' },
-  Invalid: { label: "Can't be deployed", color: 'error' },
+const statusLabel = {
+  UpToDate: 'Loaded',
+  Missing: 'Not loaded',
+  Outdated: 'Newer version available',
+  Conflict: 'Another template uses this ID',
+  Invalid: "Can't be deployed",
 }
 
 /** How many templates still need loading (missing or out of date). */
 export const templatesToLoad = (templates = []) =>
-  templates.filter((t) => t.Status === 'Missing' || t.Status === 'Outdated').length
+  templates.filter((t) => t.Status === 'Missing' || t.Status === 'Outdated')
+    .length
 
-/** A message for a setting that can't be saved, or null. */
-export const settingProblem = (definitions = {}, values = {}) => {
-  for (const [name, def] of Object.entries(definitions)) {
-    const value = (values[name] ?? '').trim()
-    if (!value && def.required) return `${def.label} is needed.`
-    if (value && def.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value))
-      return `${def.label} must be an email address.`
-  }
-  return null
-}
+/** The template list as table rows. */
+export const templateRows = (templates = []) =>
+  templates.map((t) => ({
+    Template: t.Name,
+    Type: kindLabel[t.Kind] ?? t.Kind,
+    State: statusLabel[t.Status] ?? t.Status,
+    Problem: t.Problem ?? '',
+  }))
 
-const Templates = ({ templates }) => {
-  const load = ApiPostCall({ relatedQueryKeys: ['BpSecuritySetup'] })
-  const toLoad = templatesToLoad(templates)
-  const result = load.data?.data?.Results ?? load.error?.response?.data?.Results
-  return (
-    <Card variant="outlined">
-      <CardContent>
-        <Typography variant="h6">NS-BP templates in CIPP</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-          The groups, Conditional Access policies and Intune policies every customer&apos;s
-          baseline is built from. Loading them only adds them to CIPP&apos;s template library: no
-          tenant changes.
-        </Typography>
-        <Table size="small" aria-label="NS-BP templates">
-          <TableHead>
-            <TableRow>
-              <TableCell>Template</TableCell>
-              <TableCell>Type</TableCell>
-              <TableCell>State</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {templates.map((t) => (
-              <TableRow key={t.TemplateId}>
-                <TableCell>{t.Name}</TableCell>
-                <TableCell>{kindLabel[t.Kind] ?? t.Kind}</TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    label={statusInfo[t.Status]?.label ?? t.Status}
-                    color={statusInfo[t.Status]?.color ?? 'default'}
-                    title={t.Problem || undefined}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 2 }}>
-          <Button
-            variant="contained"
-            disabled={toLoad === 0 || load.isPending}
-            onClick={() =>
-              load.mutate({ url: '/api/ExecBpSecuritySetup', data: { Action: 'InstallTemplates' } })
-            }
-          >
-            {load.isPending
-              ? 'Loading…'
-              : toLoad
-                ? `Load ${toLoad} template${toLoad === 1 ? '' : 's'}`
-                : 'All templates loaded'}
-          </Button>
-        </Stack>
-        {result && (
-          <Alert severity={load.isError ? 'error' : 'success'} sx={{ mt: 2 }}>
-            {String(result)}
-          </Alert>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
+/** react-hook-form rules for one of the add-on's CIPP variables. */
+export const variableRules = (v) => ({
+  ...(v.Required ? { required: `${v.Label} is needed.` } : {}),
+  ...(v.Pattern
+    ? {
+        pattern: {
+          value: new RegExp(v.Pattern),
+          message: `${v.Label} ${v.PatternMessage}.`,
+        },
+      }
+    : {}),
+})
 
-const Settings = ({ definitions, saved }) => {
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(Object.keys(definitions).map((k) => [k, saved[k] ?? '']))
-  )
+/** react-hook-form rules for one of the add-on's own settings. */
+export const settingRules = (def) => ({
+  ...(def.required ? { required: `${def.label} is needed.` } : {}),
+  ...(def.type === 'email'
+    ? {
+        pattern: {
+          value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
+          message: `${def.label} must be an email address.`,
+        },
+      }
+    : {}),
+})
+
+/**
+ * What saving sends: the add-on's settings to ExecBpSecuritySetup, and each changed variable to CIPP's
+ * own Custom Variables endpoint for all tenants, so CIPP checks the permission to change them.
+ */
+export const saveRequest = (variables, values) => ({
+  url: '/api/ExecBpSecuritySetup',
+  data: { Action: 'SaveSettings', Settings: values.settings ?? {} },
+  followUps: variables
+    .filter((v) => (values.vars?.[v.Name] ?? '').trim() !== (v.Value ?? ''))
+    .map((v) => ({
+      url: '/api/ExecCippReplacemap',
+      data: {
+        Action: 'AddEdit',
+        tenantId: 'AllTenants',
+        RowKey: v.Name,
+        Value: values.vars[v.Name].trim(),
+        Description: v.Description,
+        VariableType: 'string',
+      },
+    })),
+})
+
+const Settings = ({ variables, definitions, saved }) => {
+  const formControl = useForm({
+    mode: 'onChange',
+    defaultValues: {
+      vars: Object.fromEntries(
+        variables.map((v) => [v.Name, v.Value || v.Suggested || ''])
+      ),
+      settings: Object.fromEntries(
+        Object.keys(definitions).map((k) => [k, saved[k] ?? ''])
+      ),
+    },
+  })
   const save = ApiPostCall({ relatedQueryKeys: ['BpSecuritySetup'] })
-  const problem = settingProblem(definitions, values)
-  const result = save.data?.data?.Results ?? save.error?.response?.data?.Results
   return (
-    <Card variant="outlined">
+    <Card>
+      <CardHeader title="Settings" />
+      <Divider />
       <CardContent>
-        <Typography variant="h6">Settings</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-          Kept in this CIPP only.
-        </Typography>
         <Stack spacing={2}>
-          {Object.entries(definitions).map(([name, def]) => (
-            <TextField
-              key={name}
-              label={def.label}
-              required={!!def.required}
-              type={def.type === 'email' ? 'email' : 'text'}
-              value={values[name]}
-              onChange={(e) => setValues({ ...values, [name]: e.target.value })}
+          <Typography variant="body2" color="text.secondary">
+            Your business name and short name are CIPP custom variables for all
+            tenants ({variables.map((v) => `%${v.Name}%`).join(', ')}), also
+            under CIPP &gt; Custom Variables. Changing them needs the
+            Tenant.GlobalVariables.ReadWrite permission.
+          </Typography>
+          {variables.map((v) => (
+            <CippFormComponent
+              key={v.Name}
+              type="textField"
+              name={`vars.${v.Name}`}
+              label={v.Label}
+              helperText={v.Help}
+              validators={variableRules(v)}
+              formControl={formControl}
             />
           ))}
-          {problem && <Alert severity="info">{problem}</Alert>}
+          <Typography variant="body2" color="text.secondary">
+            Kept in this CIPP only.
+          </Typography>
+          {Object.entries(definitions).map(([name, def]) => (
+            <CippFormComponent
+              key={name}
+              type="textField"
+              name={`settings.${name}`}
+              label={def.label}
+              helperText={def.help}
+              validators={settingRules(def)}
+              formControl={formControl}
+            />
+          ))}
           <Stack direction="row">
             <Button
               variant="contained"
-              disabled={!!problem || save.isPending}
-              onClick={() =>
-                save.mutate({
-                  url: '/api/ExecBpSecuritySetup',
-                  data: { Action: 'SaveSettings', Settings: values },
-                })
-              }
+              disabled={save.isPending}
+              onClick={formControl.handleSubmit((values) =>
+                save.mutate(saveRequest(variables, values))
+              )}
             >
               {save.isPending ? 'Saving…' : 'Save settings'}
             </Button>
           </Stack>
-          {result && (
-            <Alert severity={save.isError ? 'error' : 'success'}>{String(result)}</Alert>
-          )}
+          <CippApiResults apiObject={save} />
         </Stack>
       </CardContent>
     </Card>
+  )
+}
+
+const Templates = ({ templates, prefix, ready, problems, isFetching }) => {
+  const load = ApiPostCall({ relatedQueryKeys: ['BpSecuritySetup'] })
+  const toLoad = templatesToLoad(templates)
+  // A stable array: CippDataTable resyncs whenever the data it is given changes identity.
+  const rows = useMemo(() => templateRows(templates), [templates])
+  return (
+    <Stack spacing={2}>
+      <CippDataTable
+        title={`${prefix} templates in CIPP`}
+        data={rows}
+        simpleColumns={['Template', 'Type', 'State', 'Problem']}
+        isFetching={isFetching}
+      />
+      <Typography variant="body2" color="text.secondary">
+        The groups, Conditional Access policies and Intune policies every
+        customer&apos;s baseline is built from. Loading them only adds them to
+        CIPP&apos;s template library: no tenant changes.
+      </Typography>
+      {!ready && (
+        <Alert severity="info">
+          Set your business name and short name first: they go in every template
+          name. {problems.join(' ')}
+        </Alert>
+      )}
+      <Stack direction="row">
+        <Button
+          variant="contained"
+          disabled={!ready || toLoad === 0 || load.isPending}
+          onClick={() =>
+            load.mutate({
+              url: '/api/ExecBpSecuritySetup',
+              data: { Action: 'InstallTemplates' },
+            })
+          }
+        >
+          {load.isPending
+            ? 'Loading…'
+            : toLoad
+              ? `Load ${toLoad} template${toLoad === 1 ? '' : 's'}`
+              : 'All templates loaded'}
+        </Button>
+      </Stack>
+      <CippApiResults apiObject={load} />
+    </Stack>
   )
 }
 
 /**
  * Community Additions > Business Premium security (add-on bp-security): set-up. Shows the baseline
- * version, loads the NS-BP templates into CIPP's template library and holds the add-on's settings.
+ * version, holds the add-on's settings and its CIPP custom variables (business name and short name,
+ * which go in every template name) and loads the templates into CIPP's template library.
  */
 export const CippBpSecuritySetup = () => {
-  const setup = ApiGetCall({ url: '/api/ListBpSecurity', queryKey: 'BpSecuritySetup' })
+  const setup = ApiGetCall({
+    url: '/api/ListBpSecurity',
+    queryKey: 'BpSecuritySetup',
+  })
   if (setup.isLoading) return <Skeleton variant="rounded" height={320} />
   if (setup.isError || !setup.data?.Templates)
-    return <Alert severity="error">The add-on&apos;s set-up couldn&apos;t be loaded.</Alert>
-  const { Versions, Settings: saved, Definitions, Templates: templates } = setup.data
+    return (
+      <Alert severity="error">
+        The add-on&apos;s set-up couldn&apos;t be loaded.
+      </Alert>
+    )
+  const {
+    Versions,
+    Variables,
+    Ready,
+    Problems,
+    Prefix,
+    Settings: saved,
+    Definitions,
+  } = setup.data
   return (
     <Stack spacing={3}>
       <Typography variant="body1">
         Business Premium security baseline {Versions?.Baseline}, questionnaire{' '}
-        {Versions?.Questions}. Customer onboarding comes in the next version; for now this page
-        gets CIPP ready.
+        {Versions?.Questions}. Customer onboarding comes in the next version;
+        for now this page gets CIPP ready.
       </Typography>
       {saved?.Missing?.length > 0 && (
         <Alert severity="warning">
-          Some settings are still needed: {saved.Missing.map((m) => Definitions[m]?.label ?? m).join(', ')}.
+          Some settings are still needed:{' '}
+          {saved.Missing.map((m) => Definitions?.[m]?.label ?? m).join(', ')}.
         </Alert>
       )}
-      <Templates templates={templates} />
-      <Settings key={setup.dataUpdatedAt ?? 'settings'} definitions={Definitions ?? {}} saved={saved ?? {}} />
+      <Settings
+        key={setup.dataUpdatedAt ?? 'settings'}
+        variables={Variables ?? []}
+        definitions={Definitions ?? {}}
+        saved={saved ?? {}}
+      />
+      <Templates
+        templates={setup.data.Templates}
+        prefix={Prefix}
+        ready={!!Ready}
+        problems={Problems ?? []}
+        isFetching={setup.isFetching}
+      />
     </Stack>
   )
 }

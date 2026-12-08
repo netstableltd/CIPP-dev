@@ -19,7 +19,7 @@ function Test-CIPPBpSecuritySettings {
         $Config
     )
 
-    if (-not $Config) { $Config = Get-CIPPBpSecurityConfig }
+    if (-not $Config) { $Config = Get-CIPPBpSecurityConfig -Raw }
     $Clean = [ordered]@{}
     foreach ($Property in $Config.Baseline.settings.PSObject.Properties | Where-Object { $_.Name -ne '_comment' }) {
         $Value = "$($Settings.($Property.Name))".Trim()

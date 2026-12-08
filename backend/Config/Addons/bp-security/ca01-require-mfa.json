@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA01 Require MFA for all users",
+  "displayName": "%BP_ShortName%-BP CA01 Require MFA for all users",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -9,8 +9,8 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass",
-        "NS-BP Exclude MFA"
+        "%BP_ShortName%-BP Exclude Break-glass",
+        "%BP_ShortName%-BP Exclude MFA"
       ],
       "includeRoles": [],
       "excludeRoles": [

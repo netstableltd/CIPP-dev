@@ -30,6 +30,20 @@ Describe 'Business Premium security baseline' {
                 Join-Path $script:Dir "$Id.json" | Should -Exist
             }
         }
+        It 'names no business: the name and prefix come from each instance''s settings' {
+            $Backend = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+            $Frontend = Join-Path (Split-Path -Parent $Backend) 'frontend/src'
+            $Files = @(Get-ChildItem $script:Dir -File) +
+                @(Get-ChildItem (Join-Path $Backend 'Modules') -Recurse -File | Where-Object { $_.FullName -match '[\\/]bp-security[\\/]' }) +
+                @(Get-ChildItem $Frontend -Recurse -File | Where-Object { $_.FullName -match '[\\/]bp-security[\\/]' })
+            $Files.Count | Should -BeGreaterThan 20
+            foreach ($File in $Files) {
+                $Text = Get-Content $File.FullName -Raw
+                # The manifest may credit its author; nothing else may name a business.
+                if ($File.Name -eq 'addon.json') { $Text = $Text -replace '"author":\s*"[^"]*"', '' }
+                $Text | Should -Not -Match 'Netstable|NS-BP' -Because $File.FullName
+            }
+        }
         It 'every CIPP Intune template it reuses ships with CIPP' {
             foreach ($Guid in @($script:Baseline.intune.cippTemplate | Where-Object { $_ })) {
                 Join-Path $script:Dir "../../$Guid.IntuneTemplate.json" | Should -Exist
@@ -43,9 +57,9 @@ Describe 'Business Premium security baseline' {
         BeforeAll {
             $script:P = Get-Content (Join-Path $script:Dir "$_.json") -Raw | ConvertFrom-Json
         }
-        It 'is named NS-BP' { $script:P.displayName | Should -Match '^NS-BP CA\d\d ' }
+        It 'is named with the short name variable' { $script:P.displayName | Should -Match '^%BP_ShortName%-BP CA\d\d ' }
         It 'is created in report-only mode' { $script:P.state | Should -Be 'enabledForReportingButNotEnforced' }
-        It 'leaves out the break-glass accounts' { $script:P.conditions.users.excludeGroups | Should -Contain 'NS-BP Exclude Break-glass' }
+        It 'leaves out the break-glass accounts' { $script:P.conditions.users.excludeGroups | Should -Contain '%BP_ShortName%-BP Exclude Break-glass' }
         It 'only excludes groups the baseline creates' {
             @($script:P.conditions.users.excludeGroups | Where-Object { $_ -notin $script:GroupNames }) | Should -BeNullOrEmpty
         }
@@ -126,19 +140,19 @@ Describe 'Business Premium security baseline' {
         }
     }
 
-    Context 'tasks (Atera tickets)' {
+    Context 'tasks (tickets)' {
         It 'has unique task ids' {
             $script:Baseline.tasks.id | Group-Object | Where-Object Count -GT 1 | ForEach-Object Name | Should -BeNullOrEmpty
         }
         It 'gives every task what a ticket needs' {
             foreach ($T in $script:Baseline.tasks) {
                 $T.stage | Should -BeIn $script:Baseline.stages -Because $T.id
-                $T.assign | Should -BeIn $script:Baseline.atera.assignees.PSObject.Properties.Name -Because $T.id
+                $T.assign | Should -BeIn $script:Baseline.tickets.assignees.PSObject.Properties.Name -Because $T.id
                 $T.priority | Should -BeIn 'Low', 'Medium', 'High' -Because $T.id
                 $T.estimateMinutes | Should -BeGreaterOrEqual 15 -Because "$($T.id): 15 minutes is the billing minimum"
                 $T.text | Should -Not -BeNullOrEmpty -Because $T.id
                 $T.doneWhen | Should -Not -BeNullOrEmpty -Because $T.id
-                ($script:Baseline.atera.titlePrefix + $T.title).Length | Should -BeLessOrEqual 100 -Because $T.id
+                ($script:Baseline.tickets.titlePrefix + $T.title).Length | Should -BeLessOrEqual 100 -Because $T.id
             }
         }
         It 'raises every task: it is always raised or an answer raises it' {

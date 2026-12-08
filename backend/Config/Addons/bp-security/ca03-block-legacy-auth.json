@@ -1,5 +1,5 @@
 {
-  "displayName": "NS-BP CA03 Block legacy authentication",
+  "displayName": "%BP_ShortName%-BP CA03 Block legacy authentication",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -9,8 +9,8 @@
       "excludeUsers": [],
       "includeGroups": [],
       "excludeGroups": [
-        "NS-BP Exclude Break-glass",
-        "NS-BP Exclude Legacy auth"
+        "%BP_ShortName%-BP Exclude Break-glass",
+        "%BP_ShortName%-BP Exclude Legacy auth"
       ],
       "includeRoles": [],
       "excludeRoles": []
