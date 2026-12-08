@@ -39,13 +39,16 @@ export const when = (iso) =>
 
 const yesNo = (v) => (v === true ? 'Yes' : v === false ? 'No' : 'Unknown')
 
-/** CIPP's cached data that is missing or older than maxDays when the snapshot was taken. */
+/**
+ * CIPP's cached data that is missing or older than maxDays when the snapshot was taken. A type CIPP keeps
+ * without a date (security defaults) counts as missing only when it has no rows.
+ */
 export const staleSources = (snapshot, maxDays = 2) => {
   const taken = new Date(snapshot?.takenAt ?? Date.now()).getTime()
-  return (snapshot?.sources ?? []).filter(
-    (s) =>
-      !s.updatedAt ||
-      taken - new Date(s.updatedAt).getTime() > maxDays * 24 * 60 * 60 * 1000
+  return (snapshot?.sources ?? []).filter((s) =>
+    s.updatedAt
+      ? taken - new Date(s.updatedAt).getTime() > maxDays * 24 * 60 * 60 * 1000
+      : !s.count
   )
 }
 
@@ -66,6 +69,7 @@ export const accountRows = (users = []) =>
     Name: u.displayName,
     Account: u.userPrincipalName,
     Licence: u.licence,
+    Missing: (u.missingPlans ?? []).join(', '),
     'Last sign-in': when(u.lastSignIn),
     MFA: u.mfaRegistered === null || u.mfaRegistered === undefined ? 'Unknown' : u.mfaRegistered ? (u.mfaMethods ?? []).join(', ') || 'Yes' : 'No',
     Admin: u.isAdmin ? 'Yes' : '',
@@ -162,8 +166,9 @@ const Snapshot = ({ snapshot }) => {
 
       <Typography variant="h6">Ready check</Typography>
       <Typography variant="body2">
-        {ready.withQualifyingLicence} of {ready.licensedUsers} licensed people
-        have Business Premium (or E3/E5). Security defaults:{' '}
+        {ready.withQualifyingLicence} of {ready.licensedUsers} members of staff
+        have Entra ID P1 and Intune (in Business Premium, E3 and E5). Security
+        defaults:{' '}
         {ready.securityDefaults === null || ready.securityDefaults === undefined
           ? 'unknown'
           : ready.securityDefaults
@@ -184,14 +189,14 @@ const Snapshot = ({ snapshot }) => {
 
       <Typography variant="h6">People</Typography>
       <Typography variant="body2">
-        {mfa.withAuthenticator} of {mfa.users} licensed people approve sign-ins
+        {mfa.withAuthenticator} of {mfa.users} members of staff approve sign-ins
         with Microsoft Authenticator; {(mfa.textOrCallOnly ?? []).length} only
         by text or call; {(mfa.none ?? []).length} not at all.
       </Typography>
       <Table
         title="Accounts"
         rows={tables.accounts}
-        columns={['Name', 'Account', 'Licence', 'Last sign-in', 'MFA', 'Admin', 'Manager', 'Suggested', 'Why']}
+        columns={['Name', 'Account', 'Licence', 'Missing', 'Last sign-in', 'MFA', 'Admin', 'Manager', 'Suggested', 'Why']}
         empty="none found"
       />
       <Table

@@ -34,6 +34,7 @@ const snapshot = {
   sources: [
     { type: 'Users', count: 6, updatedAt: '2026-12-08T02:00:00Z' },
     { type: 'Mailboxes', count: 0, updatedAt: null },
+    { type: 'SecurityDefaults', count: 1, updatedAt: null },
     { type: 'ManagedDevices', count: 3, updatedAt: '2026-12-01T02:00:00Z' },
   ],
   primaryContact: { displayName: 'Alice Admin', reason: 'A Global Administrator' },
@@ -41,7 +42,8 @@ const snapshot = {
     {
       displayName: 'Dan Leaver',
       userPrincipalName: 'dan@contoso.example',
-      licence: 'Microsoft 365 Business Premium',
+      licence: 'Microsoft 365 Business Standard',
+      missingPlans: ['Entra ID P1', 'Intune'],
       lastSignIn: '2026-05-01T09:00:00Z',
       mfaRegistered: true,
       mfaMethods: ['microsoftAuthenticatorPush'],
@@ -72,7 +74,7 @@ const setup = ({ tenant = 'contoso.example', saved = snapshot } = {}) => {
 }
 
 describe('bp-security discovery helpers', () => {
-  it('finds cached data that is missing or more than 2 days old', () => {
+  it('finds cached data that is missing or more than 2 days old, not undated data that is there', () => {
     expect(staleSources(snapshot).map((s) => s.type)).toEqual(['Mailboxes', 'ManagedDevices'])
   })
 
@@ -91,6 +93,7 @@ describe('bp-security discovery helpers', () => {
     expect(row.MFA).toBe('microsoftAuthenticatorPush')
     expect(row.Manager).toBe('Alice Admin')
     expect(row.Admin).toBe('')
+    expect(row.Missing).toBe('Entra ID P1, Intune')
   })
 })
 
@@ -110,7 +113,7 @@ describe('CippBpSecurityDiscovery', () => {
     setup()
     expect(screen.getByText('Discovery: contoso.example')).toBeInTheDocument()
     expect(screen.getByText(/1 mailbox forwards email outside the business/)).toBeInTheDocument()
-    expect(screen.getByText(/3 of 4 licensed people/)).toBeInTheDocument()
+    expect(screen.getByText(/3 of 4 members of staff/)).toBeInTheDocument()
     expect(screen.getByText(/Suggested answer: Mostly company computers, some personal/)).toBeInTheDocument()
     expect(tables.Accounts.data[0].Account).toBe('dan@contoso.example')
     expect(tables['Internet connections'].data[0].Office).toBe('Probably')

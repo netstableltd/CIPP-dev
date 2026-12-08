@@ -17,7 +17,8 @@ Pick a customer tenant at the top of CIPP, open **Community Additions > Business
 **Run discovery**. It takes a read-only snapshot of the tenant: nothing in the tenant changes. You need the
 **Tenant.Administration.ReadWrite** permission to run it, and **Tenant.Administration.Read** to see it.
 
-* **To raise with the customer**: licensed people without Business Premium (or E3/E5), Conditional Access
+* **To raise with the customer**: members of staff without the Entra ID P1 and Intune service plans (in Business
+  Premium, including "no Teams" versions, E3 and E5), Conditional Access
   policies already in place, people without MFA or approving only by text or call, accounts with no sign-in for 90
   days, shared mailboxes that can be signed in to, admins without MFA, older sign-ins (for example a scanner sending
   email), sign-ins from other countries and email forwarded outside the business.
@@ -28,11 +29,11 @@ Pick a customer tenant at the top of CIPP, open **Community Additions > Business
   forwarding. These pre-fill the questionnaire in the next version; the customer confirms every answer.
 
 Where the data comes from: CIPP's own cached tenant data (users, MFA, roles, mailboxes, devices, domains, security
-defaults, Conditional Access), plus the sign-in log for the last 30 days (needs Entra ID P1) and managers, read live.
+defaults, Conditional Access), plus the sign-in log for the last 30 days (needs Entra ID P1; read a day at a time) and managers, read live.
 If CIPP's data is missing or more than 2 days old, the page says so: click **Refresh CIPP's data**, wait a few
 minutes and run discovery again. Each run replaces the tenant's last snapshot (table `BpSecuritySnapshots`).
 
-The rules (days, how many people make an office, which licences count, home countries) are in the `discovery`
+The rules (days, how many people make an office, which service plans count, home countries) are in the `discovery`
 block of `baseline.json`.
 
 ## Getting CIPP ready (0.2.0)

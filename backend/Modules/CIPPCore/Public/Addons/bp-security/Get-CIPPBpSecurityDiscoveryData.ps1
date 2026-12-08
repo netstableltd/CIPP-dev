@@ -56,16 +56,33 @@ function Get-CIPPBpSecurityDiscoveryData {
         Write-Information "Discovery: licence names couldn't be read: $($_.Exception.Message)"
     }
 
-    # Live: successful sign-ins over the last signInDays days, a page at a time so a busy tenant can't run on.
+    # Live: successful sign-ins over the last signInDays days. One request per day, sent in Graph batches, as
+    # CIPP's own policy impact check does: a single request for the whole window times out on a busy tenant.
     $SignIns = [System.Collections.Generic.List[object]]::new()
     $Data.SignInsTruncated = $false
     try {
-        $Since = (Get-Date).ToUniversalTime().AddDays(-[int]$Rules.signInDays).ToString('yyyy-MM-ddTHH:mm:ssZ')
-        $Uri = "https://graph.microsoft.com/v1.0/auditLogs/signIns?`$filter=createdDateTime ge $Since and status/errorCode eq 0&`$top=999"
-        $Pages = 0
-        while ($Uri) {
-            $Page = New-GraphGetRequest -uri $Uri -tenantid $TenantFilter -noPagination $true -SkipValueExtraction
-            foreach ($S in @($Page.value)) {
+        $Iso = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+        $Select = 'createdDateTime,userPrincipalName,ipAddress,clientAppUsed,location'
+        $End = (Get-Date).ToUniversalTime()
+        $Start = $End.AddDays(-[int]$Rules.signInDays)
+        $Requests = [System.Collections.Generic.List[object]]::new()
+        $SliceEnd = $End
+        while ($SliceEnd -gt $Start) {
+            $SliceStart = $SliceEnd.AddDays(-1)
+            if ($SliceStart -lt $Start) { $SliceStart = $Start }
+            $Filter = "createdDateTime ge $($SliceStart.ToString($Iso)) and createdDateTime lt $($SliceEnd.ToString($Iso)) and status/errorCode eq 0"
+            $Requests.Add(@{ id = [string]$Requests.Count; method = 'GET'; url = ('/auditLogs/signIns?$top=999&$select={0}&$filter={1}' -f $Select, [System.Uri]::EscapeDataString($Filter)) })
+            $SliceEnd = $SliceStart
+        }
+        $Failed = [System.Collections.Generic.List[string]]::new()
+        foreach ($Response in @(New-GraphBulkRequest -Requests $Requests.ToArray() -tenantid $TenantFilter -Version 'beta')) {
+            if (($Response.status -as [int]) -ge 400) {
+                $Failed.Add([string]($Response.body.error.message ?? $Response.body.error.code ?? "status $($Response.status)"))
+                continue
+            }
+            if ($Response.PagingIncomplete) { $Data.SignInsTruncated = $true }
+            foreach ($S in @($Response.body.value)) {
+                if ($null -eq $S) { continue }
                 $SignIns.Add([pscustomobject]@{
                         createdDateTime   = $S.createdDateTime
                         userPrincipalName = $S.userPrincipalName
@@ -75,12 +92,16 @@ function Get-CIPPBpSecurityDiscoveryData {
                         country           = $S.location.countryOrRegion
                     })
             }
-            $Uri = $Page.'@odata.nextLink'
-            $Pages++
-            if ($Uri -and $Pages -ge [int]$Rules.maxSignInPages) { $Data.SignInsTruncated = $true; $Uri = $null }
+        }
+        if ($Failed.Count) {
+            if ($Failed.Count -eq $Requests.Count) { throw ($Failed[0]) }
+            $Data.SignInsTruncated = $true
+            Write-Information "Discovery: $($Failed.Count) of $($Requests.Count) days of sign-ins couldn't be read: $($Failed[0])"
         }
     } catch {
-        $Problems.Add("The sign-in log couldn't be read (it needs Entra ID P1): $($_.Exception.Message)")
+        $Why = "$($_.Exception.Message)"
+        $Hint = if ($Why -match 'premium|licen[cs]e') { ' It needs Entra ID P1.' } else { '' }
+        $Problems.Add("The sign-in log couldn't be read.$Hint $Why")
     }
     $Data.SignIns = $SignIns.ToArray()
 
