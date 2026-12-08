@@ -19,6 +19,9 @@
   ],
   "tags": [
     {
+      "name": "Addons > bp-security"
+    },
+    {
       "name": "Addons > bulk-email-domain"
     },
     {
@@ -17218,6 +17221,68 @@
         ],
         "x-cipp-role": "Endpoint.Device.Read",
         "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ExecBpSecuritySetup": {
+      "post": {
+        "summary": "ExecBpSecuritySetup",
+        "operationId": "ExecBpSecuritySetup",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): set-up. Action InstallTemplates loads the NS-BP group, Conditional Access and Intune templates into CIPP's template library (new and changed ones only; templates the add-on didn't write are never touched, and no tenant changes). Action SaveSettings saves Settings (support mailbox, Atera technicians) in table AddonSettings.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string",
+                    "enum": [
+                      "InstallTemplates",
+                      "SaveSettings"
+                    ]
+                  },
+                  "Settings": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.ReadWrite"
       }
     },
     "/api/ExecBrandingSettings": {
@@ -48706,6 +48771,47 @@
         ],
         "x-cipp-role": "Identity.User.Read",
         "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListBpSecurity": {
+      "get": {
+        "summary": "ListBpSecurity",
+        "operationId": "ListBpSecurity",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): the add-on's set-up state. Returns the baseline and questionnaire versions, the settings (Settings, with Definitions from baseline.json) and each NS-BP template's state in CIPP's template library (Templates: Kind, Name, TemplateId, Status Missing / UpToDate / Outdated / Conflict / Invalid). Reads only.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.Read"
       }
     },
     "/api/ListBrandingPresets": {
