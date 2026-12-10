@@ -17286,6 +17286,82 @@
         "x-cipp-role": "Tenant.Administration.ReadWrite"
       }
     },
+    "/api/ExecBpSecurityQuestionnaire": {
+      "post": {
+        "summary": "ExecBpSecurityQuestionnaire",
+        "operationId": "ExecBpSecurityQuestionnaire",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): saves the questionnaire for the tenant in tenantFilter. Action Save keeps the answers as a draft; SignOff records that the customer's approver agreed to them (Approved must be true; every required answer must be there and valid, or the answers are saved as a draft and ListBpSecurityQuestionnaire shows what is missing); Reopen turns signed-off answers back into a draft so they can be changed. Only CIPP's own storage changes: nothing in the tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string"
+                  },
+                  "Answers": {
+                    "type": "string"
+                  },
+                  "Approved": {
+                    "type": "boolean"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "409": {
+            "description": "Conflict - the resource already exists or is in a conflicting state"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.ReadWrite"
+      }
+    },
     "/api/ExecBpSecuritySetup": {
       "post": {
         "summary": "ExecBpSecuritySetup",
@@ -48885,6 +48961,52 @@
           "Addons > bp-security"
         ],
         "description": "Community Additions > Business Premium security (add-on bp-security): the last discovery snapshot saved for the tenant in tenantFilter (Snapshot is null if discovery hasn't been run there).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
+      }
+    },
+    "/api/ListBpSecurityQuestionnaire": {
+      "get": {
+        "summary": "ListBpSecurityQuestionnaire",
+        "operationId": "ListBpSecurityQuestionnaire",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): the questionnaire for the tenant in tenantFilter. Returns the questions (with your business name filled in), the saved answers or, before any are saved, answers suggested from the last discovery snapshot (Prefilled), the status (new, draft or signedOff) with who saved or signed it off and when, and what still stops sign-off (Problems). Reads only.",
         "parameters": [
           {
             "$ref": "#/components/parameters/tenantFilter"

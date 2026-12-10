@@ -11,6 +11,28 @@ check of who would be blocked before each wave, and tickets for the work done by
 
 What the baseline contains, and why: [The baseline](baseline.md).
 
+The page has three tabs: **Discovery**, **Questionnaire** and **Set-up**.
+
+## Questionnaire (0.4.0)
+
+Run discovery first: the questions are about what it finds. Open the **Questionnaire** tab with the customer's
+tenant picked and go through it with the customer on a call. Nothing in the tenant changes: the answers are kept in
+CIPP (table `BpSecurityAnswers`). You need **Tenant.Administration.ReadWrite** to save, **Tenant.Administration.Read**
+to see it.
+
+* **Pre-filled from discovery**: the approver (the tenant's technical contact, or a Global Administrator), what each
+  account is, whether everyone already uses Microsoft Authenticator, office internet connections (used by 2 or more
+  people) and which computers people use. Admin rights, older sign-ins and forwarding are left for the customer.
+* **Follow-up questions** appear when an answer needs them (for example who needs a security key).
+* **Save answers** keeps a draft. The list at the bottom shows what still stops sign-off, as last saved.
+* **Sign-off**: read the declaration to the approver, tick that they agreed on the call and click **Record
+  sign-off**. CIPP records who agreed, who recorded it and when. Signed-off answers are locked; **Reopen** turns
+  them back into a draft, and they need signing off again.
+* If discovery is run again after answers were saved, the page says so: check the lists for new accounts,
+  sign-ins or forwarding. Rows that are no longer there are dropped when you save.
+
+The questions are in `questions.json`. Later the customer portal will show the same questions.
+
 ## Discovery (0.3.0)
 
 Pick a customer tenant at the top of CIPP, open **Community Additions > Business Premium security** and click
@@ -26,7 +48,7 @@ Pick a customer tenant at the top of CIPP, open **Community Additions > Business
   the Conditional Access policies already there and a suggested approver.
 * **Tables** for accounts (with a suggestion: member of staff, leaver, shared, device or app), admin rights,
   internet connections (one used by several people is probably an office), countries, older sign-ins and
-  forwarding. These pre-fill the questionnaire in the next version; the customer confirms every answer.
+  forwarding. These pre-fill the questionnaire; the customer confirms every answer.
 
 Where the data comes from: CIPP's own cached tenant data (users, MFA, roles, mailboxes, devices, domains, security
 defaults, Conditional Access), plus the sign-in log for the last 30 days (needs Entra ID P1; read a day at a time) and managers, read live.
