@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "bp-security",
   "name": "Business Premium security",
-  "version": "0.3.0",
-  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings, loads the templates into CIPP's template library and takes a read-only discovery snapshot of a customer's tenant.",
+  "version": "0.4.0",
+  "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings, loads the templates into CIPP's template library, takes a read-only discovery snapshot of a customer's tenant and holds the questionnaire: pre-filled from discovery, filled in with the customer on a call and signed off.",
   "author": "Netstable",
   "category": "Standard process",
   "cipp": {
@@ -25,9 +25,11 @@
   ],
   "endpoints": [
     "ExecBpSecurityDiscovery",
+    "ExecBpSecurityQuestionnaire",
     "ExecBpSecuritySetup",
     "ListBpSecurity",
-    "ListBpSecurityDiscovery"
+    "ListBpSecurityDiscovery",
+    "ListBpSecurityQuestionnaire"
   ],
   "dependsOn": {
     "functions": [
@@ -50,6 +52,7 @@
       "src/components/CippComponents/CippApiResults",
       "src/components/CippComponents/CippFormComponent",
       "src/components/CippTable/CippDataTable",
+      "src/data/countryList",
       "src/hooks/use-settings",
       "src/layouts/index"
     ]
@@ -66,6 +69,10 @@
     {
       "table": "BpSecuritySnapshots",
       "what": "The last discovery snapshot per customer tenant (row <tenant domain> / latest): its users, admins, sign-in locations, older sign-ins, devices and forwarding, read from the tenant. Delete the table to remove them."
+    },
+    {
+      "table": "BpSecurityAnswers",
+      "what": "Each customer tenant's questionnaire answers (row <tenant domain> / current): what each account is, admins, office IP addresses, countries, the people picked for groups, and who signed it off and when. Delete the table to remove them."
     },
     {
       "table": "CippReplacemap",

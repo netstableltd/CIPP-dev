@@ -1,5 +1,5 @@
 {
-  "_comment": "Business Premium security questionnaire. The portal form and the CIPP review page are both drawn from this file. Each option's 'effects' say what it changes in baseline.json; 'fills' says where a typed or picked answer goes. Effects: ca / intune / standard (deploy true|false, variant, settings), task (a tasks id in baseline.json, raised as an Atera ticket), engagement (a portal setting). Prefill names a snapshot field taken by CIPP.",
+  "_comment": "Business Premium security questionnaire. The portal form and the CIPP review page are both drawn from this file. Each option's 'effects' say what it changes in baseline.json; 'fills' says where a typed or picked answer goes. Effects: ca / intune / standard (deploy true|false, variant, settings), task (a tasks id in baseline.json, raised as an Atera ticket), engagement (a portal setting). Prefill names a snapshot field taken by CIPP; a list question's key names the row fields its answers are stored by. Answers are stored as: single the option value, multi a list of values, person {displayName, userPrincipalName}, people a list of those, peopleWithManager a list of {person, manager}, confirmList {row key: option value}, ipList {choice, ips}, countryList a list of country codes, text and email a string.",
   "schema": 1,
   "version": "1.0.0",
   "baselineVersion": "1.0.0",
@@ -47,6 +47,7 @@
           "text": "For each account, tell us what it is.",
           "help": "Accounts nobody uses are a common way in for attackers. We will block or remove the ones you mark as leavers, after checking with you.",
           "prefill": "snapshot.users",
+          "key": ["userPrincipalName"],
           "columns": ["displayName", "userPrincipalName", "jobTitle", "licence", "lastSignIn"],
           "options": [
             { "value": "person", "label": "A current member of staff", "recommended": true },
@@ -119,6 +120,7 @@
           "text": "These people have admin rights. Should they keep them?",
           "help": "Most staff never need admin rights. %BP_BusinessName% manages Microsoft 365 through its own partner access, which is not affected.",
           "prefill": "snapshot.admins",
+          "key": ["userPrincipalName"],
           "columns": ["displayName", "userPrincipalName", "roles"],
           "options": [
             { "value": "keep", "label": "Keep admin rights" },
@@ -241,6 +243,7 @@
           "text": "We found these older sign-ins. What are they?",
           "help": "Scanners and older apps usually send email with a password. We move them to a safer method first so they keep working.",
           "prefill": "snapshot.legacySignIns",
+          "key": ["userPrincipalName", "clientApp"],
           "columns": ["userPrincipalName", "clientApp", "lastSeen"],
           "options": [
             { "value": "scanner", "label": "A scanner or copier", "effects": [{ "task": "smtp-devices" }] },
@@ -300,6 +303,7 @@
           "text": "These mailboxes forward email outside your business. Should they?",
           "help": "Each mailbox is decided on its own. If you need one later, ask %BP_BusinessName% and we allow that mailbox only.",
           "prefill": "snapshot.externalForwards",
+          "key": ["mailbox"],
           "columns": ["mailbox", "forwardsTo"],
           "options": [
             { "value": "remove", "label": "Stop this forwarding", "recommended": true, "effects": [{ "task": "remove-forwarding" }] },

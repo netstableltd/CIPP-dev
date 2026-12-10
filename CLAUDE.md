@@ -38,7 +38,9 @@ A fork of [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP) (CIPP-NG: PowerS
     on "Netstable" or "NS-BP". The page uses CIPP's own components (CippFormComponent, CippDataTable, CippApiResults)
     and saves the variables through CIPP's `ExecCippReplacemap`. 0.2.0 holds settings and loads the templates;
     0.3.0 adds discovery (read-only tenant snapshot from CIPP's reporting-DB cache plus the live sign-in log, saved in
-    `BpSecuritySnapshots`; rules in `baseline.json` `discovery`).
+    `BpSecuritySnapshots`; rules in `baseline.json` `discovery`). 0.4.0 adds the questionnaire tab: pre-filled from the
+    snapshot, saved as a draft and signed off on a call (`BpSecurityAnswers`). Answer shapes are in `questions.json`'s
+    `_comment`; list questions store answers by row `key`, and the page and server must key rows the same way.
   - Manager: Community Additions > Settings > Add-ons (`ListAddons`, `ExecAddon`, `ExecAddonDownload`).
   - Shared kit: `backend/Modules/CIPPCore/Public/AddonKit`, `AddonManager`, `frontend/src/components/CippAddons`,
     extension points in `frontend/src/utils/addon-extensions.js`.

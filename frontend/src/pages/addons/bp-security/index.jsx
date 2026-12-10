@@ -1,19 +1,35 @@
-import { CardContent, Stack } from '@mui/material'
+import { useState } from 'react'
+import { Box, CardContent, Tab, Tabs } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../layouts/index'
 import CippPageCard from '../../../components/CippCards/CippPageCard'
 import { CippBpSecuritySetup } from '../../../addons/bp-security/CippBpSecuritySetup'
 import { CippBpSecurityDiscovery } from '../../../addons/bp-security/CippBpSecurityDiscovery'
+import { CippBpSecurityQuestionnaire } from '../../../addons/bp-security/CippBpSecurityQuestionnaire'
 
-const Page = () => (
-  <CippPageCard title="Business Premium security" hideBackButton>
-    <CardContent>
-      <Stack spacing={3}>
-        <CippBpSecurityDiscovery />
-        <CippBpSecuritySetup />
-      </Stack>
-    </CardContent>
-  </CippPageCard>
-)
+const parts = [
+  { label: 'Discovery', Part: CippBpSecurityDiscovery },
+  { label: 'Questionnaire', Part: CippBpSecurityQuestionnaire },
+  { label: 'Set-up', Part: CippBpSecuritySetup },
+]
+
+const Page = () => {
+  const [tab, setTab] = useState(0)
+  const { Part } = parts[tab]
+  return (
+    <CippPageCard title="Business Premium security" hideBackButton>
+      <CardContent>
+        <Tabs value={tab} onChange={(e, value) => setTab(value)} sx={{ mb: 3 }}>
+          {parts.map((p) => (
+            <Tab key={p.label} label={p.label} />
+          ))}
+        </Tabs>
+        <Box>
+          <Part />
+        </Box>
+      </CardContent>
+    </CippPageCard>
+  )
+}
 
 Page.getLayout = (page) => <DashboardLayout>{page}</DashboardLayout>
 
