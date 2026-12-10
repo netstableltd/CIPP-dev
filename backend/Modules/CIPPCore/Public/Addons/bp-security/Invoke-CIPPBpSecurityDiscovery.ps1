@@ -25,7 +25,8 @@ function Invoke-CIPPBpSecurityDiscovery {
 
     $Data = Get-CIPPBpSecurityDiscoveryData -TenantFilter $Domain -Rules $Config.Baseline.discovery
     $Prefix = if ($Config.Ready) { [string]$Config.Prefix } else { '' }
-    $Snapshot = ConvertTo-CIPPBpSecuritySnapshot -Data $Data -Rules $Config.Baseline.discovery -Prefix $Prefix
+    $SetupAccounts = @(([string](Get-CIPPBpSecuritySettings -Config $Config).setupAccounts) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $Snapshot = ConvertTo-CIPPBpSecuritySnapshot -Data $Data -Rules $Config.Baseline.discovery -Prefix $Prefix -SetupAccounts $SetupAccounts
     $Snapshot | Add-Member -NotePropertyName tenant -NotePropertyValue $Domain -Force
     $Snapshot | Add-Member -NotePropertyName tenantName -NotePropertyValue ([string]$Tenant.displayName) -Force
     $Snapshot | Add-Member -NotePropertyName takenBy -NotePropertyValue $TakenBy -Force

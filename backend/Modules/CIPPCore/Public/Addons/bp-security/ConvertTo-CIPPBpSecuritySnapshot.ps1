@@ -18,6 +18,10 @@ function ConvertTo-CIPPBpSecuritySnapshot {
     .PARAMETER Now
         The time the snapshot is taken (for ages); now if left out.
 
+    .PARAMETER SetupAccounts
+        Wildcard patterns for the provider's own setup accounts (the add-on's setupAccounts setting, split on
+        commas). Matching accounts are suggested as 'provider'.
+
     .FUNCTIONALITY
         Internal
     #>
@@ -26,8 +30,16 @@ function ConvertTo-CIPPBpSecuritySnapshot {
         [Parameter(Mandatory = $true)][hashtable]$Data,
         [Parameter(Mandatory = $true)]$Rules,
         [datetime]$Now = (Get-Date).ToUniversalTime(),
-        [string]$Prefix = ''
+        [string]$Prefix = '',
+        [string[]]$SetupAccounts = @()
     )
+    $SetupAccounts = @($SetupAccounts | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+    # True when the account's sign-in name (or the part before the @) matches one of the patterns.
+    $NameMatches = {
+        param($Upn, $Patterns, [switch]$LocalPart)
+        $Name = if ($LocalPart) { ($Upn -split '@')[0] } else { $Upn }
+        [bool]@($Patterns | Where-Object { $_ -and $Name -like $_ }).Count
+    }
 
     $ToDate = {
         param($Value)
@@ -94,12 +106,18 @@ function ConvertTo-CIPPBpSecuritySnapshot {
         $MissingPlans = @($RequiredPlans.Keys | Where-Object { $_ -notin $Plans } | ForEach-Object { $RequiredPlans[$_] } | Sort-Object)
 
         $Suggested = 'person'; $Note = $null
-        if ($Type -eq 'SharedMailbox') {
+        if ($SetupAccounts.Count -and (& $NameMatches $Upn $SetupAccounts)) {
+            $Suggested = 'provider'; $Note = 'Matches your setup account names'
+        } elseif ($Type -eq 'SharedMailbox') {
             $Suggested = 'shared'; $Note = 'Shared mailbox that can be signed in to'
+        } elseif (& $NameMatches $Upn @($Rules.reportMailboxNames) -LocalPart) {
+            $Suggested = 'reports'; $Note = 'Named like a mailbox for automatic reports'
+        } elseif (& $NameMatches $Upn @($Rules.serviceAccountNames) -LocalPart) {
+            $Suggested = 'service'; $Note = 'Named like a service account'
         } elseif ($Licence -match 'Teams Rooms|Teams Shared Devices') {
-            $Suggested = 'service'; $Note = 'Teams room or shared device'
+            $Suggested = 'device'; $Note = 'Teams room or shared device'
         } elseif ($SmtpOnly.Contains($Upn)) {
-            $Suggested = 'service'; $Note = 'Only sends email the old way (SMTP)'
+            $Suggested = 'device'; $Note = 'Only sends email the old way (SMTP)'
         } elseif ($HasSignInActivity) {
             if (-not $Last -and $Created -and ($Now - $Created).TotalDays -gt $Rules.inactiveDays) {
                 $Suggested = 'leaver'; $Note = 'Has never signed in'
