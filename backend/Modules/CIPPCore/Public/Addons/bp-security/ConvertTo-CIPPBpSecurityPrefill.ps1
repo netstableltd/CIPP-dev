@@ -7,8 +7,8 @@ function ConvertTo-CIPPBpSecurityPrefill {
         Pure: no calls out. Fills in what discovery can suggest: the approver (the tenant's technical contact or a
         Global Administrator), what each account is, whether everyone already uses Microsoft Authenticator, the
         office internet connections (used by enough people), which computers people use, and each question's
-        default. Admin rights, older sign-ins and forwarding are left for the customer: discovery can't tell what
-        they want. Every answer is checked with the customer before sign-off.
+        default. Admin rights are kept for the provider's own setup accounts; the rest of the admin list, older
+        sign-ins and forwarding are left for the customer: discovery can't tell what they want. Every answer is checked with the customer before sign-off.
 
     .OUTPUTS
         Hashtable: question id to answer, in the shapes questions.json describes. Questions with nothing to suggest
@@ -38,6 +38,17 @@ function ConvertTo-CIPPBpSecurityPrefill {
                     $Rows = @{}
                     foreach ($R in @(Get-CIPPBpSecurityQuestionRows -Question $Q -Snapshot $Snapshot)) {
                         if ($R.row.suggested -in $Options) { $Rows[$R.key] = [string]$R.row.suggested }
+                    }
+                    if ($Rows.Count) { $Value = $Rows }
+                }
+                'snapshot.admins' {
+                    # The provider's own setup accounts keep their admin rights; everyone else is the customer's call.
+                    $Provider = @($Snapshot.users | Where-Object suggested -EQ 'provider' | ForEach-Object { [string]$_.userPrincipalName })
+                    $Rows = @{}
+                    if ('keep' -in @($Q.options.value)) {
+                        foreach ($R in @(Get-CIPPBpSecurityQuestionRows -Question $Q -Snapshot $Snapshot)) {
+                            if ([string]$R.row.userPrincipalName -in $Provider) { $Rows[$R.key] = 'keep' }
+                        }
                     }
                     if ($Rows.Count) { $Value = $Rows }
                 }

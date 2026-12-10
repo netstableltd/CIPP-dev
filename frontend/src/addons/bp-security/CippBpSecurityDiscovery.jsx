@@ -19,7 +19,10 @@ const accountLabel = {
   person: 'Member of staff',
   leaver: 'Leaver?',
   shared: 'Shared?',
-  service: 'Device or app?',
+  provider: 'Our setup account',
+  service: 'Service account?',
+  device: 'Device?',
+  reports: 'Reports only?',
 }
 
 const devicesLabel = {

@@ -52,7 +52,7 @@ Describe 'Business Premium security discovery' {
             }
         }
 
-        foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecurityDiscoveryData', 'ConvertTo-CIPPBpSecuritySnapshot',
+        foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecurityDiscoveryData', 'ConvertTo-CIPPBpSecuritySnapshot', 'Get-CIPPBpSecuritySettings',
             'Invoke-CIPPBpSecurityDiscovery', 'Get-CIPPBpSecuritySnapshot', 'Invoke-ExecBpSecurityDiscovery', 'Invoke-ListBpSecurityDiscovery') {
             . (& $Find "$Name.ps1")
         }
@@ -163,7 +163,7 @@ Describe 'Business Premium security discovery' {
             $Dan.suggested | Should -Be 'leaver'
             $Dan.note | Should -Be 'No sign-in for 200 days'
             ($script:S.users | Where-Object userPrincipalName -EQ 'info@contoso.example').suggested | Should -Be 'shared'
-            ($script:S.users | Where-Object userPrincipalName -EQ 'scanner@contoso.example').suggested | Should -Be 'service'
+            ($script:S.users | Where-Object userPrincipalName -EQ 'scanner@contoso.example').suggested | Should -Be 'device'
         }
         It 'judges licences by the Entra ID P1 and Intune plans, whatever the product is called' {
             $NoTeams = & $User 'erin' 'Erin NoTeams' 'a0000000-0000-0000-0000-000000000001' 1
@@ -187,7 +187,21 @@ Describe 'Business Premium security discovery' {
             $Room = & $User 'teamsroom' 'Board Room' '6af4b3d6-14bb-4a2a-960c-6c902aad34f3' 1
             $script:Cache.Users += $Room
             $S = & $script:Snap
-            ($S.users | Where-Object userPrincipalName -EQ 'teamsroom@contoso.example').suggested | Should -Be 'service'
+            ($S.users | Where-Object userPrincipalName -EQ 'teamsroom@contoso.example').suggested | Should -Be 'device'
+        }
+        It 'marks setup, service and report accounts by name' {
+            $script:Cache.Users += & $User 'ex-admin' 'Example Setup' $null 1 @{ userPrincipalName = 'ex-admin@contoso.onmicrosoft.example' }
+            $script:Cache.Users += & $User 'appserviceaccount' 'App Service' $BP 1
+            $script:Cache.Users += & $User 'dmarcreports' 'DMARC Reports' $Std 1
+            $Data = Get-CIPPBpSecurityDiscoveryData -TenantFilter 'contoso.example' -Rules $script:Rules
+            $S = ConvertTo-CIPPBpSecuritySnapshot -Data $Data -Rules $script:Rules -Now $script:Now -Prefix 'EX-BP' -SetupAccounts 'ex-admin@*.onmicrosoft.example'
+            $Setup = $S.users | Where-Object userPrincipalName -EQ 'ex-admin@contoso.onmicrosoft.example'
+            $Setup.suggested | Should -Be 'provider'
+            $Setup.note | Should -Be 'Matches your setup account names'
+            ($S.users | Where-Object userPrincipalName -EQ 'appserviceaccount@contoso.example').suggested | Should -Be 'service'
+            ($S.users | Where-Object userPrincipalName -EQ 'dmarcreports@contoso.example').suggested | Should -Be 'reports'
+            # Without the setting, the setup account is just another account.
+            ($script:S.users | Where-Object suggested -EQ 'provider') | Should -BeNullOrEmpty
         }
         It 'names licences and marks who has Business Premium' {
             $Bob = $script:S.users | Where-Object userPrincipalName -EQ 'bob@contoso.example'
@@ -300,6 +314,12 @@ Describe 'Business Premium security discovery' {
     }
 
     Context 'saving and the endpoints' {
+        It 'marks the setup accounts named in the add-on''s settings' {
+            $script:Rows.Add([pscustomobject]@{ Table = 'AddonSettings'; PartitionKey = 'bp-security'; RowKey = 'settings'; Settings = (@{ setupAccounts = ' nobody@*, alice@* ' } | ConvertTo-Json) })
+            $S = Invoke-CIPPBpSecurityDiscovery -TenantFilter 'contoso-id'
+            ($S.users | Where-Object userPrincipalName -EQ 'alice@contoso.example').suggested | Should -Be 'provider'
+            ($S.users | Where-Object userPrincipalName -EQ 'bob@contoso.example').suggested | Should -Be 'person'
+        }
         It 'saves the snapshot for the tenant and reads it back' {
             $null = Invoke-CIPPBpSecurityDiscovery -TenantFilter 'contoso-id' -TakenBy 'tech@partner.example'
             $Row = $script:Rows | Where-Object Table -EQ 'BpSecuritySnapshots'

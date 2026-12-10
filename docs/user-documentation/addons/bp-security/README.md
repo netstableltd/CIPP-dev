@@ -13,7 +13,7 @@ What the baseline contains, and why: [The baseline](baseline.md).
 
 The page has three tabs: **Discovery**, **Questionnaire** and **Set-up**.
 
-## Questionnaire (0.4.0)
+## Questionnaire (0.4.0, account types 0.4.1)
 
 Run discovery first: the questions are about what it finds. Open the **Questionnaire** tab with the customer's
 tenant picked and go through it with the customer on a call. Nothing in the tenant changes: the answers are kept in
@@ -22,7 +22,14 @@ to see it.
 
 * **Pre-filled from discovery**: the approver (the tenant's technical contact, or a Global Administrator), what each
   account is, whether everyone already uses Microsoft Authenticator, office internet connections (used by 2 or more
-  people) and which computers people use. Admin rights, older sign-ins and forwarding are left for the customer.
+  people) and which computers people use. Admin rights, older sign-ins and forwarding are left for the customer,
+  except that your own setup accounts keep their admin rights.
+* **Account types**: member of staff, leaver, shared, your setup account, service account, device (scanner or
+  copier) and reports only (for example DMARC). Put the names of your setup accounts in the add-on's settings
+  (**Your setup account names**, wildcards allowed, for example `ab-admin@*.onmicrosoft.com`) and discovery marks
+  them before the customer sees the list. Discovery also suggests service accounts and report mailboxes from their
+  names (the lists are in `baseline.json` under `discovery`). Setup accounts are left out of the company-computer
+  rule; report mailboxes become shared mailboxes with no sign-in. Run discovery again after changing the setting.
 * **Follow-up questions** appear when an answer needs them (for example who needs a security key).
 * **Save answers** keeps a draft. The list at the bottom shows what still stops sign-off, as last saved.
 * **Sign-off**: read the declaration to the approver, tick that they agreed on the call and click **Record

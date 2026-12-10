@@ -105,8 +105,21 @@ Describe 'Business Premium security baseline' {
             }
         }
         It 'fills every group whose members come from an answer' {
-            foreach ($G in $script:Baseline.groups | Where-Object { $_.members -like 'answer:*' }) {
-                $script:AllQuestions.id | Should -Contain ($G.members -replace '^answer:', '') -Because $G.name
+            foreach ($G in $script:Baseline.groups) {
+                foreach ($Member in @($G.members | Where-Object { $_ -like 'answer:*' })) {
+                    # answer:<question> or answer:<list question>=<option>[,<option>]
+                    $Id, $Values = ($Member -replace '^answer:', '') -split '=', 2
+                    $Question = $script:AllQuestions | Where-Object id -EQ $Id
+                    $Question | Should -Not -BeNullOrEmpty -Because $G.name
+                    foreach ($V in @($Values -split ',' | Where-Object { $_ })) { $Question.options.value | Should -Contain $V -Because $G.name }
+                }
+            }
+        }
+        It 'takes people for a picker only from options that exist' {
+            foreach ($Q in $script:AllQuestions | Where-Object { $_.source -like 'answer:*' }) {
+                $Id, $Values = ($Q.source -replace '^answer:', '') -split '=', 2
+                $Source = $script:AllQuestions | Where-Object id -EQ $Id
+                foreach ($V in $Values -split ',') { $Source.options.value | Should -Contain $V -Because $Q.id }
             }
         }
         It 'the sign-off person is a question' {

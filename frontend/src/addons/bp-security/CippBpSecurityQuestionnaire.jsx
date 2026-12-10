@@ -206,6 +206,23 @@ export const fromForm = (questions, values = {}, snapshot) => {
   return answers
 }
 
+/** What discovery found on computers and phones, in a sentence. */
+export const devicesFound = (d) => {
+  if (!d) return 'Run discovery to see which computers and phones are managed.'
+  const count = (n, one, many) => `${n ?? 0} ${(n ?? 0) === 1 ? one : many}`
+  const managed = (d.windows ?? 0) + (d.mac ?? 0) + (d.iPhone ?? 0) + (d.android ?? 0)
+  const personal = d.personalComputers
+    ? ` ${count(d.personalComputers, 'personal computer is', 'personal computers are')} signed in to work.`
+    : ''
+  if (!managed) return `Discovery found no computers or phones managed in Intune.${personal}`
+  return (
+    `Discovery found ${count(d.windows, 'Windows computer', 'Windows computers')} ` +
+    `(${d.windowsCompliant ?? 0} compliant), ${count(d.mac, 'Mac', 'Macs')}, ` +
+    `${count(d.iPhone, 'iPhone or iPad', 'iPhones or iPads')} and ${count(d.android, 'Android device', 'Android devices')} ` +
+    `managed in Intune; ${count(d.companyComputers, 'computer is', 'computers are')} company-owned.${personal}`
+  )
+}
+
 const cell = (value, field) => {
   if (Array.isArray(value)) return value.join(', ')
   if (field === 'lastSignIn' || field === 'lastSeen') return when(value)
@@ -270,14 +287,16 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
   const users = snapshot?.users ?? []
   const name = `q${index}`
   // Questions whose people come from another answer (for example accounts marked as a device or app).
-  const [, sourceQuestion, sourceValue] = /^answer:([^=]+)=(.+)$/.exec(question.source ?? '') ?? []
+  const [, sourceQuestion, sourceValues] = /^answer:([^=]+)=(.+)$/.exec(question.source ?? '') ?? []
   const sourceRows = sourceQuestion
     ? rowsFor(allQuestions(questions).find((q) => q.id === sourceQuestion), snapshot)
     : []
   const people = sourceQuestion
     ? users.filter((u) =>
         sourceRows.some(
-          (r) => r.key === u.userPrincipalName && answers?.[sourceQuestion]?.[r.key] === sourceValue
+          (r) =>
+            r.key === u.userPrincipalName &&
+            sourceValues.split(',').includes(answers?.[sourceQuestion]?.[r.key])
         )
       )
     : users
@@ -300,6 +319,11 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
               value: o.value,
             }))}
           />
+          {question.prefill === 'snapshot.devices' && (
+            <Typography variant="body2" color="text.secondary">
+              {devicesFound(snapshot?.devices)}
+            </Typography>
+          )}
           {selected?.means && (
             <Typography variant="body2" color="text.secondary">
               {selected.means}
@@ -418,6 +442,13 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
             formControl={formControl}
             disabled={disabled}
           />
+          {(question.options ?? [])
+            .filter((o) => o.means && Object.values(answers?.[question.id] ?? {}).includes(o.value))
+            .map((o) => (
+              <Typography key={o.value} variant="body2" color="text.secondary">
+                {o.label}: {o.means}
+              </Typography>
+            ))}
         </Stack>
       )
     case 'peopleWithManager': {

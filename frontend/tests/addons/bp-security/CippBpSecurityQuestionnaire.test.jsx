@@ -6,6 +6,7 @@ import { screen, fireEvent } from '@testing-library/react'
 import { renderWithProviders } from '../../test-utils'
 import {
   CippBpSecurityQuestionnaire,
+  devicesFound,
   fromForm,
   optionPerson,
   questionShown,
@@ -56,7 +57,7 @@ const snapshot = {
       suggested: 'person',
       manager: { displayName: 'Alice Admin', userPrincipalName: 'alice@contoso.example' },
     },
-    { displayName: 'Scanner', userPrincipalName: 'scanner@contoso.example', suggested: 'service' },
+    { displayName: 'Scanner', userPrincipalName: 'scanner@contoso.example', suggested: 'device' },
   ],
   admins: [{ displayName: 'Alice Admin', userPrincipalName: 'alice@contoso.example', roles: ['Global Administrator'] }],
   signInIps: [{ ip: '203.0.113.10', users: 3, city: 'Town', country: 'GB', suggested: true }],
@@ -71,7 +72,7 @@ const complete = {
   'people.accounts': {
     'alice@contoso.example': 'person',
     'bob@contoso.example': 'person',
-    'scanner@contoso.example': 'service',
+    'scanner@contoso.example': 'device',
   },
   'people.authenticator': ['manager'],
   'people.managerApproves': [
@@ -104,8 +105,24 @@ describe('bp-security questionnaire helpers', () => {
     expect(questionShown(q('people.noPhone'), questions, { 'people.authenticator': ['yes', 'some'] })).toBe(true)
     expect(questionShown(q('people.serviceAccounts'), questions, complete)).toBe(true)
     expect(questionShown(q('devices.unmanagedAllowed'), questions, complete)).toBe(true)
+    const service = { 'people.accounts': { 'app@contoso.example': 'service' } }
+    expect(questionShown(q('people.serviceAccounts'), questions, service)).toBe(true)
+    const staffOnly = { 'people.accounts': { 'bob@contoso.example': 'person' } }
+    expect(questionShown(q('people.serviceAccounts'), questions, staffOnly)).toBe(false)
     expect(questionShown(q('email.reportPhishAddress'), questions, { 'email.reportPhish': 'provider' })).toBe(false)
     expect(questionShown(q('email.reportPhishAddress'), questions, { 'email.reportPhish': 'internal' })).toBe(true)
+  })
+
+  it('says what discovery found on computers and phones', () => {
+    expect(devicesFound(undefined)).toMatch(/Run discovery/)
+    expect(devicesFound({ windows: 0, mac: 0, iPhone: 0, android: 0, personalComputers: 1 })).toBe(
+      'Discovery found no computers or phones managed in Intune. 1 personal computer is signed in to work.'
+    )
+    expect(
+      devicesFound({ windows: 2, windowsCompliant: 1, mac: 1, iPhone: 3, android: 0, companyComputers: 2 })
+    ).toBe(
+      'Discovery found 2 Windows computers (1 compliant), 1 Mac, 3 iPhones or iPads and 0 Android devices managed in Intune; 2 computers are company-owned.'
+    )
   })
 
   it('turns answers into form values and back unchanged', () => {
@@ -148,7 +165,7 @@ describe('CippBpSecurityQuestionnaire', () => {
         Prefilled: true,
         SnapshotTakenAt: snapshot.takenAt,
         Answers: { 'devices.laptops': 'mixed', 'contacts.approver': complete['contacts.approver'] },
-        Problems: [{ section: 'Your people', asked: 'Who would be good to try the changes first?', text: 'Needs an answer.' }],
+        Problems: [{ section: 'Your people', asked: 'Who should be your early adopters, trying each change before everyone else?', text: 'Needs an answer.' }],
         ...data,
       },
     }
@@ -182,7 +199,7 @@ describe('CippBpSecurityQuestionnaire', () => {
     expect(screen.getByText('Your people')).toBeInTheDocument()
     expect(screen.getByLabelText(/Mostly company computers, some personal/)).toBeChecked()
     expect(screen.getAllByText('scanner@contoso.example').length).toBeGreaterThan(0)
-    expect(screen.getByText(/Who would be good to try the changes first\? Needs an answer\./)).toBeInTheDocument()
+    expect(screen.getByText(/Who should be your early adopters, trying each change before everyone else\? Needs an answer\./)).toBeInTheDocument()
   })
 
   it('saves the answers for the tenant', () => {

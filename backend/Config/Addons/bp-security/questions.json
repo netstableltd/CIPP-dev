@@ -1,7 +1,7 @@
 {
   "_comment": "Business Premium security questionnaire. The portal form and the CIPP review page are both drawn from this file. Each option's 'effects' say what it changes in baseline.json; 'fills' says where a typed or picked answer goes. Effects: ca / intune / standard (deploy true|false, variant, settings), task (a tasks id in baseline.json, raised as an Atera ticket), engagement (a portal setting). Prefill names a snapshot field taken by CIPP; a list question's key names the row fields its answers are stored by. Answers are stored as: single the option value, multi a list of values, person {displayName, userPrincipalName}, people a list of those, peopleWithManager a list of {person, manager}, confirmList {row key: option value}, ipList {choice, ips}, countryList a list of country codes, text and email a string.",
   "schema": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "baselineVersion": "1.0.0",
   "sections": [
     {
@@ -53,17 +53,20 @@
             { "value": "person", "label": "A current member of staff", "recommended": true },
             { "value": "leaver", "label": "Has left or is leaving", "effects": [{ "task": "leavers" }] },
             { "value": "shared", "label": "Shared by several people", "effects": [{ "task": "shared-accounts" }] },
-            { "value": "service", "label": "Used by a device or app (for example a scanner)" }
+            { "value": "provider", "label": "%BP_BusinessName%'s setup account", "means": "Used by %BP_BusinessName% for admin work its partner access can't do. It keeps its admin rights and the strongest sign-in check, and isn't held to the company-computer rule.", "effects": [{ "task": "provider-accounts" }] },
+            { "value": "service", "label": "A service account for an app or integration (for example a backup or management tool)", "effects": [{ "task": "service-accounts" }] },
+            { "value": "device", "label": "Used by a device (for example a scanner or copier)" },
+            { "value": "reports", "label": "Only receives automatic reports (for example DMARC reports)", "means": "We turn it into a shared mailbox that nobody signs in to, so the reports keep arriving and the licence is freed.", "effects": [{ "task": "report-mailboxes" }] }
           ],
           "required": true
         },
         {
           "id": "people.serviceAccounts",
           "type": "people",
-          "text": "Which of the device or app accounts cannot use a phone to approve sign-ins?",
+          "text": "Which of the service or device accounts can't approve sign-ins with a phone?",
           "help": "These are left out of the sign-in approval rule. We keep the list short and check it every year. People who won't use their own phone aren't left out: they get a security key instead (next question).",
-          "showIf": { "question": "people.accounts", "includes": "service" },
-          "source": "answer:people.accounts=service",
+          "showIf": { "question": "people.accounts", "in": ["service", "device"] },
+          "source": "answer:people.accounts=service,device",
           "fills": "group:%BP_ShortName%-BP Exclude MFA",
           "required": false
         },
@@ -71,7 +74,7 @@
           "id": "people.authenticator",
           "type": "multi",
           "text": "Can everyone use Microsoft Authenticator on their phone to approve sign-ins?",
-          "help": "Text messages and phone calls are easy to intercept, so we switch them off. Pick every answer that applies.",
+          "help": "Text messages and phone calls are easy to intercept, and Microsoft treats them as legacy sign-in methods from February 2027, so we switch them off. Pick every answer that applies.",
           "prefill": "snapshot.mfaMethods",
           "options": [
             { "value": "yes", "label": "Yes, everyone", "recommended": true, "exclusive": true },
@@ -102,8 +105,8 @@
         {
           "id": "people.pilot",
           "type": "people",
-          "text": "Who would be good to try the changes first?",
-          "help": "Two or three people who are happy to tell us if something doesn't work. They get the changes a few days before everyone else.",
+          "text": "Who should be your early adopters, trying each change before everyone else?",
+          "help": "Two or three people who are comfortable with technology and happy to tell us if something doesn't work. They get each change a few days before the rest of the business, so any problems are found and fixed early.",
           "fills": "group:%BP_ShortName%-BP Pilot",
           "required": true
         }
@@ -194,7 +197,7 @@
     {
       "id": "devices",
       "title": "Computers and phones",
-      "intro": "We found these devices. The answers decide how much we manage them.",
+      "intro": "The answers decide how much we manage the computers and phones staff use for work.",
       "questions": [
         {
           "id": "devices.laptops",

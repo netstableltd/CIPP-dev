@@ -48,7 +48,7 @@ Describe 'Business Premium security questionnaire' {
                 @{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example'; suggested = 'person'; manager = $null }
                 @{ displayName = 'Bob Staff'; userPrincipalName = 'bob@contoso.example'; suggested = 'person'; manager = @{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example' } }
                 @{ displayName = 'Dan Leaver'; userPrincipalName = 'dan@contoso.example'; suggested = 'leaver' }
-                @{ displayName = 'Scanner'; userPrincipalName = 'scanner@contoso.example'; suggested = 'service' }
+                @{ displayName = 'Scanner'; userPrincipalName = 'scanner@contoso.example'; suggested = 'device' }
             )
             mfaMethods       = @{ users = 2; withAuthenticator = 2; textOrCallOnly = @(); none = @(); suggested = @('yes') }
             admins           = @(@{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example'; roles = @('Global Administrator') })
@@ -64,7 +64,7 @@ Describe 'Business Premium security questionnaire' {
             @{
                 'contacts.approver'       = @{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example' }
                 'contacts.staffContact'   = @{ displayName = 'Example IT support' }
-                'people.accounts'         = @{ 'alice@contoso.example' = 'person'; 'bob@contoso.example' = 'person'; 'dan@contoso.example' = 'leaver'; 'scanner@contoso.example' = 'service' }
+                'people.accounts'         = @{ 'alice@contoso.example' = 'person'; 'bob@contoso.example' = 'person'; 'dan@contoso.example' = 'leaver'; 'scanner@contoso.example' = 'device' }
                 'people.authenticator'    = @('yes')
                 'people.pilot'            = @(@{ displayName = 'Bob Staff'; userPrincipalName = 'bob@contoso.example' })
                 'admins.list'             = @{ 'alice@contoso.example' = 'keep' }
@@ -131,12 +131,21 @@ Describe 'Business Premium security questionnaire' {
             $P = ConvertTo-CIPPBpSecurityPrefill -Questions $script:Questions -Snapshot $script:Snapshot
             $P['contacts.approver'].userPrincipalName | Should -Be 'alice@contoso.example'
             $P['people.accounts']['dan@contoso.example'] | Should -Be 'leaver'
-            $P['people.accounts']['scanner@contoso.example'] | Should -Be 'service'
+            $P['people.accounts']['scanner@contoso.example'] | Should -Be 'device'
             $P['people.authenticator'] | Should -Be @('yes')
             $P['locations.officeIps'].choice | Should -Be 'has'
             $P['locations.officeIps'].ips | Should -Be @('203.0.113.10')
             $P['locations.countries'] | Should -Be @('GB')
             $P['devices.laptops'] | Should -Be 'mixed'
+        }
+        It 'keeps admin rights for the provider''s setup accounts only' {
+            $Snap = $script:Snapshot | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+            $Snap.users += [pscustomobject]@{ displayName = 'Example Setup'; userPrincipalName = 'setup@contoso.example'; suggested = 'provider' }
+            $Snap.admins += [pscustomobject]@{ displayName = 'Example Setup'; userPrincipalName = 'setup@contoso.example'; roles = @('Global Administrator') }
+            $P = ConvertTo-CIPPBpSecurityPrefill -Questions $script:Questions -Snapshot $Snap
+            $P['people.accounts']['setup@contoso.example'] | Should -Be 'provider'
+            $P['admins.list']['setup@contoso.example'] | Should -Be 'keep'
+            $P['admins.list'].ContainsKey('alice@contoso.example') | Should -BeFalse
         }
         It 'leaves the customer''s decisions to them' {
             $P = ConvertTo-CIPPBpSecurityPrefill -Questions $script:Questions -Snapshot $script:Snapshot
