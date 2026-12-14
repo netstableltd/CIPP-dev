@@ -263,7 +263,7 @@ export const CippBpSecurityDiscovery = () => {
     queryKey,
     waiting: single,
   })
-  const run = ApiPostCall({ relatedQueryKeys: [queryKey] })
+  const run = ApiPostCall({ relatedQueryKeys: [queryKey, `BpSecurityPlan-${tenant}`] })
   const refresh = ApiPostCall({})
   const snapshot = saved.data?.Snapshot
 

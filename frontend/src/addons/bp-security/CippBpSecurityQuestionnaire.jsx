@@ -493,7 +493,7 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
   })
   const values = useWatch({ control: formControl.control })
   const answers = useMemo(() => fromForm(questions, values, snapshot), [questions, values, snapshot])
-  const save = ApiPostCall({ relatedQueryKeys: [queryKey] })
+  const save = ApiPostCall({ relatedQueryKeys: [queryKey, `BpSecurityPlan-${tenant}`] })
   const [agreed, setAgreed] = useState(false)
   const signedOff = data.Status === 'signedOff'
   const approver = answers[questions.signOff?.by]

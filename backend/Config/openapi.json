@@ -48999,6 +48999,52 @@
         "x-cipp-role": "Tenant.Administration.Read"
       }
     },
+    "/api/ListBpSecurityPlan": {
+      "get": {
+        "summary": "ListBpSecurityPlan",
+        "operationId": "ListBpSecurityPlan",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): the plan for the tenant in tenantFilter, worked out from its saved questionnaire answers and discovery snapshot. Lists the Conditional Access policies, Intune templates, standards, groups and members, named locations, custom variables and tickets the add-on would create, with the answers behind each. Nothing is created or changed: this is a preview. Status says whether the answers are signed off.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
+      }
+    },
     "/api/ListBpSecurityQuestionnaire": {
       "get": {
         "summary": "ListBpSecurityQuestionnaire",
