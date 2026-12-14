@@ -237,8 +237,8 @@ export const CippBpSecuritySetup = () => {
     <Stack spacing={3}>
       <Typography variant="body1">
         Business Premium security baseline {Versions?.Baseline}, questionnaire{' '}
-        {Versions?.Questions}. Discovery and the questionnaire are ready; the
-        plan preview comes next. The settings and templates below get CIPP
+        {Versions?.Questions}. Discovery, the questionnaire and the plan preview are ready;
+        applying the plan comes next. The settings and templates below get CIPP
         ready.
       </Typography>
       {saved?.Missing?.length > 0 && (

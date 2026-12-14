@@ -5,10 +5,12 @@ import CippPageCard from '../../../components/CippCards/CippPageCard'
 import { CippBpSecuritySetup } from '../../../addons/bp-security/CippBpSecuritySetup'
 import { CippBpSecurityDiscovery } from '../../../addons/bp-security/CippBpSecurityDiscovery'
 import { CippBpSecurityQuestionnaire } from '../../../addons/bp-security/CippBpSecurityQuestionnaire'
+import { CippBpSecurityPlan } from '../../../addons/bp-security/CippBpSecurityPlan'
 
 const parts = [
   { label: 'Discovery', Part: CippBpSecurityDiscovery },
   { label: 'Questionnaire', Part: CippBpSecurityQuestionnaire },
+  { label: 'Plan', Part: CippBpSecurityPlan },
   { label: 'Set-up', Part: CippBpSecuritySetup },
 ]
 

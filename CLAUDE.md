@@ -41,6 +41,8 @@ A fork of [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP) (CIPP-NG: PowerS
     `BpSecuritySnapshots`; rules in `baseline.json` `discovery`). 0.4.0 adds the questionnaire tab: pre-filled from the
     snapshot, saved as a draft and signed off on a call (`BpSecurityAnswers`). Answer shapes are in `questions.json`'s
     `_comment`; list questions store answers by row `key`, and the page and server must key rows the same way.
+    0.5.0 adds the Plan tab: `ConvertTo-CIPPBpSecurityPlan` (pure) turns answers + snapshot into policies, groups,
+    locations, variables and tickets, each with the answers behind it ('because'); Apply must build from this same plan.
   - Manager: Community Additions > Settings > Add-ons (`ListAddons`, `ExecAddon`, `ExecAddonDownload`).
   - Shared kit: `backend/Modules/CIPPCore/Public/AddonKit`, `AddonManager`, `frontend/src/components/CippAddons`,
     extension points in `frontend/src/utils/addon-extensions.js`.

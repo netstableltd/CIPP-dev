@@ -11,7 +11,27 @@ check of who would be blocked before each wave, and tickets for the work done by
 
 What the baseline contains, and why: [The baseline](baseline.md).
 
-The page has three tabs: **Discovery**, **Questionnaire** and **Set-up**.
+The page has four tabs: **Discovery**, **Questionnaire**, **Plan** and **Set-up**.
+
+## Plan (0.5.0)
+
+The **Plan** tab shows what the add-on would build for the customer, worked out from the saved answers and the
+discovery snapshot. It is a preview: nothing is created or changed. You need **Tenant.Administration.Read**.
+
+* **Sign-in rules**: each Conditional Access policy, whether it's included, any variant (for example Authenticator
+  instead of a security key for admins) and the wave it's switched on in. Policies the tenant already has are
+  listed, so you can decide what happens to them before wave 1.
+* **Groups** and who goes in them, **named locations** (office IPs, allowed countries) and the **custom variables**
+  set for this tenant (for example `%BP_OfficeIP%`).
+* **Intune templates** and **standards**, with the settings the answers chose.
+* **Tickets**: the Atera tickets for each stage, who they're assigned to, what each is about (for example the
+  leavers' accounts) and roughly how long they take.
+* **Why**: every choice names the answers that led to it.
+* Warnings point out what to check first: no early adopters, countries in the sign-in log that would be blocked,
+  staff without the licences, a missing setting.
+
+A plan from draft answers can still change; sign the answers off first for the plan you'll apply. Applying it comes
+in the next version.
 
 ## Questionnaire (0.4.0, account types 0.4.1)
 

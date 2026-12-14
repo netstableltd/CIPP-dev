@@ -34,7 +34,8 @@ Describe 'Business Premium security questionnaire' {
 
         foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecuritySnapshot',
             'Get-CIPPBpSecurityQuestionRows', 'ConvertTo-CIPPBpSecurityPrefill', 'ConvertTo-CIPPBpSecurityAnswers', 'Test-CIPPBpSecurityQuestionShown',
-            'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'Invoke-ListBpSecurityQuestionnaire', 'Invoke-ExecBpSecurityQuestionnaire') {
+            'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'Invoke-ListBpSecurityQuestionnaire', 'Invoke-ExecBpSecurityQuestionnaire',
+            'ConvertTo-CIPPBpSecurityPlan', 'Get-CIPPBpSecuritySettings', 'Get-CIPPBpSecurityTemplateEntity', 'Invoke-ListBpSecurityPlan') {
             . (& $Find "$Name.ps1")
         }
         $script:Questions = (Get-CIPPBpSecurityConfig -Raw).Questions
@@ -312,6 +313,113 @@ Describe 'Business Premium security questionnaire' {
             $R = Invoke-ExecBpSecurityQuestionnaire -Request (& $script:Request @{ tenantFilter = 'contoso.example'; Action = 'Save'; Answers = @{} })
             $R.StatusCode | Should -Be 400
             $R.Body.Results | Should -Match 'Run discovery'
+        }
+    }
+
+    Context 'the plan' {
+        BeforeAll {
+            $script:Config = Get-CIPPBpSecurityConfig -Variables ([pscustomobject]@{ Ready = $true; Values = @{ BP_BusinessName = 'Example IT'; BP_ShortName = 'EX' }; Problems = @() })
+            $script:Settings = @{ supportMailbox = 'support@partner.example'; leadTechnician = 'lead@partner.example'; technician = '' }
+            $script:Plan = {
+                param($Answers, $Snapshot = $script:Snapshot, $Settings = $script:Settings)
+                $Tidy = ConvertTo-CIPPBpSecurityAnswers -Questions $script:Config.Questions -Answers $Answers -Snapshot $Snapshot -DropHidden
+                ConvertTo-CIPPBpSecurityPlan -Config $script:Config -Answers $Tidy -Snapshot $Snapshot -Settings $Settings -TenantName 'Contoso'
+            }
+            $script:Ca = { param($P, $Id) $P.conditionalAccess | Where-Object id -EQ $Id }
+            $script:Group = { param($P, $Like) $P.groups | Where-Object name -Like "*$Like" }
+        }
+
+        It 'starts from the baseline and applies each answer' {
+            $P = & $script:Plan (& $script:Complete)
+            $P.baseline.name | Should -Be 'EX-BP Contoso'
+            (& $script:Ca $P 'ca01-require-mfa').deploy | Should -BeTrue
+            $Ca05 = & $script:Ca $P 'ca05-require-compliant-device'
+            $Ca05.deploy | Should -BeTrue
+            $Ca05.because | Should -Contain 'Which computers do staff use for work? Mostly company computers, some personal'
+            (& $script:Ca $P 'ca02-admin-strong-mfa').variant | Should -BeNullOrEmpty
+            ($P.intune | Where-Object id -EQ 'intune-windows-compliance').deploy | Should -BeTrue
+            ($P.standards | Where-Object name -EQ 'sharingCapability').settings.Level | Should -Be 'externalUserSharingOnly'
+            ($P.standards | Where-Object name -EQ 'EXODisableAutoForwarding').deploy | Should -BeTrue
+            ($P.standards | Where-Object name -EQ 'EnableFIDO2').deploy | Should -BeTrue
+        }
+        It 'leaves out and varies policies by answer' {
+            $A = & $script:Complete
+            $A['devices.laptops'] = 'personal'
+            $A['admins.method'] = 'authenticator'
+            $A['locations.officeIps'] = @{ choice = 'none' }
+            $A['locations.travel'] = 'often'
+            $P = & $script:Plan $A
+            (& $script:Ca $P 'ca05-require-compliant-device').deploy | Should -BeFalse
+            (& $script:Ca $P 'ca04-block-countries').deploy | Should -BeFalse
+            (& $script:Ca $P 'ca02-admin-strong-mfa').variant | Should -Be 'authenticator'
+            (& $script:Ca $P 'ca08-secure-registration').variant | Should -Be 'noOffice'
+            ($P.namedLocations | Where-Object type -EQ 'ip').create | Should -BeFalse
+            $P.variables.name | Should -Not -Contain 'BP_OfficeIP'
+            ($P.intune | Where-Object id -EQ 'intune-windows-compliance').deploy | Should -BeFalse
+        }
+        It 'fills named locations, variables and settings that name a variable' {
+            $P = & $script:Plan (& $script:Complete)
+            ($P.namedLocations | Where-Object type -EQ 'ip').values | Should -Be @('203.0.113.10')
+            ($P.namedLocations | Where-Object type -EQ 'country').values | Should -Be @('GB')
+            ($P.variables | Where-Object name -EQ 'BP_OfficeIP').value | Should -Be '203.0.113.10'
+            ($P.variables | Where-Object name -EQ 'BP_ReportPhishMailbox').value | Should -Be 'support@partner.example'
+            ($P.standards | Where-Object name -EQ 'UserSubmissions').settings.email | Should -Be 'support@partner.example'
+            $A = & $script:Complete
+            $A['email.reportPhish'] = 'internal'
+            $A['email.reportPhishAddress'] = 'it@contoso.example'
+            ((& $script:Plan $A).variables | Where-Object name -EQ 'BP_ReportPhishMailbox').value | Should -Be 'it@contoso.example'
+        }
+        It 'puts people in the groups' {
+            $A = & $script:Complete
+            $A['people.accounts']['alice@contoso.example'] = 'provider'
+            $A['people.serviceAccounts'] = @(@{ displayName = 'Scanner'; userPrincipalName = 'scanner@contoso.example' })
+            $P = & $script:Plan $A
+            (& $script:Group $P 'Pilot').members.userPrincipalName | Should -Be 'bob@contoso.example'
+            (& $script:Group $P 'Exclude MFA').members.userPrincipalName | Should -Be 'scanner@contoso.example'
+            (& $script:Group $P 'Exclude Device compliance').members.displayName | Should -Be 'Alice Admin'
+            (& $script:Group $P 'Exclude Break-glass').notes | Should -Match 'break-glass accounts'
+            @((& $script:Group $P 'Exclude Country block').members).Count | Should -Be 0
+        }
+        It 'lists the tickets in stage order, with what each is about' {
+            $P = & $script:Plan (& $script:Complete)
+            $P.tasks[0].id | Should -Be 'stage-invite'
+            $Leavers = $P.tasks | Where-Object id -EQ 'leavers'
+            $Leavers.title | Should -Be 'M365 security: Block accounts of leavers'
+            $Leavers.items | Should -Be @('Dan Leaver (dan@contoso.example)')
+            $Leavers.because | Should -Match 'Has left or is leaving \(1\)'
+            ($P.tasks | Where-Object id -EQ 'stage-build').assignee | Should -Be 'lead@partner.example'
+            $P.tasks.id | Should -Not -Contain 'security-keys'
+            $P.tickets.endUser.userPrincipalName | Should -Be 'alice@contoso.example'
+            $P.tickets.count | Should -Be $P.tasks.Count
+            $A = & $script:Complete
+            $A['people.authenticator'] = @('some')
+            $A['people.noPhone'] = @(@{ displayName = 'Bob Staff'; userPrincipalName = 'bob@contoso.example' })
+            ((& $script:Plan $A).tasks | Where-Object id -EQ 'security-keys').items | Should -Be @('Bob Staff (bob@contoso.example)')
+        }
+        It 'warns about <Name>' -ForEach @(
+            @{ Name = 'no early adopters'; Change = { param($A) $A.Remove('people.pilot') }; Match = 'early adopter' }
+            @{ Name = 'a missing support mailbox'; Change = { param($A) }; Settings = @{}; Match = 'support mailbox' }
+            @{ Name = 'countries that would be blocked'; Change = { param($A) }; Country = 'ES'; Match = 'ES \(1\)' }
+        ) {
+            $A = & $script:Complete
+            & $Change $A
+            $Snap = $script:Snapshot | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+            if ($Country) { $Snap.signInCountries += [pscustomobject]@{ country = $Country; users = 1; signIns = 2 } }
+            $P = & $script:Plan $A $Snap $(if ($null -ne $Settings) { $Settings } else { $script:Settings })
+            $P.warnings -join ' ' | Should -Match $Match
+        }
+        It 'is shown for saved answers only, with their status and template names' {
+            $Q = @{ tenantFilter = 'contoso.example' }
+            $R = Invoke-ListBpSecurityPlan -Request (& $script:Request $null $Q)
+            $R.StatusCode | Should -Be 200
+            $R.Body.Plan | Should -BeNullOrEmpty
+            $R.Body.Status | Should -Be 'new'
+            $null = Invoke-ExecBpSecurityQuestionnaire -Request (& $script:Request @{ tenantFilter = 'contoso.example'; Action = 'Save'; Answers = (& $script:AsSent (& $script:Complete)) })
+            $R = Invoke-ListBpSecurityPlan -Request (& $script:Request $null $Q)
+            $R.Body.Status | Should -Be 'draft'
+            $R.Body.Problems.Count | Should -Be 0
+            (& $script:Ca $R.Body.Plan 'ca01-require-mfa').name | Should -Be 'EX-BP CA01 Require MFA for all users'
+            $R.Body.Plan.baseline.name | Should -Be 'EX-BP Contoso (synthetic)'
         }
     }
 }
