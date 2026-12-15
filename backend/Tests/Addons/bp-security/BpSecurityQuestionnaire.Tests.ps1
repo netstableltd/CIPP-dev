@@ -230,6 +230,7 @@ Describe 'Business Premium security questionnaire' {
         It 'checks follow-up answers: <Name>' -ForEach @(
             @{ Name = 'an internal phishing address'; Set = @{ 'email.reportPhish' = 'internal'; 'email.reportPhishAddress' = 'not-an-address' }; Text = "'not-an-address' isn't an email address." }
             @{ Name = 'a missing phishing address'; Set = @{ 'email.reportPhish' = 'internal' }; Text = 'Needs an answer.' }
+            @{ Name = 'another change day with none picked'; Set = @{ 'timing.day' = 'other' }; Text = 'Needs an answer.' }
             @{ Name = 'a manager approving their own sign-ins'; Set = @{ 'people.authenticator' = @('manager'); 'people.managerApproves' = @(@{ person = @{ displayName = 'Bob Staff'; userPrincipalName = 'bob@contoso.example' }; manager = @{ displayName = 'Bob Staff'; userPrincipalName = 'bob@contoso.example' } }) }; Text = "Bob Staff can't approve their own sign-ins." }
         ) {
             $A = & $script:Complete
@@ -329,6 +330,15 @@ Describe 'Business Premium security questionnaire' {
             $script:Group = { param($P, $Like) $P.groups | Where-Object name -Like "*$Like" }
         }
 
+        It 'shows a requested change day next to the answer' {
+            $A = & $script:Complete
+            $A['timing.day'] = 'other'
+            $A['timing.otherDay'] = 'fri'
+            $P = & $script:Plan $A
+            $P.engagement.changeDay.answer | Should -Be 'Another day, on request'
+            $P.engagement.changeDayRequested.answer | Should -Be 'Friday'
+            (& $script:Plan (& $script:Complete)).engagement.changeDayRequested | Should -BeNullOrEmpty
+        }
         It 'starts from the baseline and applies each answer' {
             $P = & $script:Plan (& $script:Complete)
             $P.baseline.name | Should -Be 'EX-BP Contoso'
