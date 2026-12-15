@@ -384,9 +384,24 @@
           "options": [
             { "value": "tue", "label": "Tuesday", "recommended": true },
             { "value": "wed", "label": "Wednesday" },
-            { "value": "thu", "label": "Thursday" }
+            { "value": "thu", "label": "Thursday" },
+            { "value": "other", "label": "Another day, on request", "means": "Tuesday to Thursday leaves time to put things right before the weekend. We'll check we can work on the day you pick and confirm it with you." }
           ],
           "fills": "engagement:changeDay",
+          "required": true
+        },
+        {
+          "id": "timing.otherDay",
+          "type": "single",
+          "text": "Which day would you like instead?",
+          "showIf": { "question": "timing.day", "in": ["other"] },
+          "options": [
+            { "value": "mon", "label": "Monday" },
+            { "value": "fri", "label": "Friday" },
+            { "value": "sat", "label": "Saturday" },
+            { "value": "sun", "label": "Sunday" }
+          ],
+          "fills": "engagement:changeDayRequested",
           "required": true
         },
         {
