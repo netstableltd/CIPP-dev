@@ -28,6 +28,14 @@ function Test-CIPPBpSecuritySettings {
         if ($Value -and $Property.Value.type -eq 'email' -and $Value -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
             throw "$Label must be an email address."
         }
+        if ($Value -and $Property.Value.type -eq 'url') {
+            if ($Value -notmatch '^https://[a-z0-9.-]+(:\d+)?/?$') { throw "$Label must be an https:// address with no path, for example https://questions.example.com." }
+            $Value = $Value.TrimEnd('/').ToLowerInvariant()
+        }
+        if ($Value -and $Property.Value.type -eq 'guid' -and $Value -notmatch '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$') {
+            throw "$Label must be an ID like 00000000-0000-0000-0000-000000000000."
+        }
+        if ($Property.Value.type -eq 'guid') { $Value = $Value.ToLowerInvariant() }
         $Clean[$Property.Name] = $Value
     }
     $Clean
