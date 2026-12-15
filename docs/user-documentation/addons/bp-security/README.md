@@ -13,6 +13,41 @@ What the baseline contains, and why: [The baseline](baseline.md).
 
 The page has four tabs: **Discovery**, **Questionnaire**, **Plan** and **Set-up**.
 
+## Customer portal (0.6.0)
+
+Instead of going through the questionnaire on a call, the customer can answer it themselves on your own customer
+portal: a separate web app, hosted by you, where their staff sign in with their own Microsoft 365 accounts. The
+portal never calls CIPP or the customer's tenant; CIPP calls the portal.
+
+**Setting up** (once): in the **Set-up** tab fill in the portal's address and its two app IDs (the multi-tenant
+sign-in app and the API app in your own tenant). Give this CIPP's managed identity the API app's
+`Engagements.Manage` app role, and add the identity's client ID to the portal's allowed callers.
+
+**Inviting a customer**: open the **Customer portal** tab with the tenant picked. Run discovery first. The approver
+is the one the questionnaire names; add anyone else who should help answer (they can't sign off). **Invite**:
+
+* adds the portal's sign-in app to the customer's tenant and gives it admin consent for sign-in only (openid,
+  profile, email), so staff aren't asked to approve an app. This is the only change in the tenant.
+* opens the questionnaire on the portal with the answers so far (or discovery's suggestions) and what discovery
+  found: people, admins, sign-in locations, older sign-ins, devices and forwarding. Discovery's flags and checks
+  stay in CIPP. The portal deletes what discovery found 30 days after sign-off.
+
+Send the customer the portal's address: they sign in, the portal checks they're one of the contacts in that tenant,
+and their answers save as they go. Only the approver can sign off.
+
+**Following up**: the tab shows each contact and whether they've signed in, how far the answers are, what still
+needs answering and a log of who changed what.
+
+* **Copy answers into CIPP** brings the customer's answers in: signed off once the approver has signed off
+  (recorded as signed off in the portal, with the account they signed in with), otherwise as a draft. It doesn't
+  overwrite answers already signed off in CIPP.
+* **Send latest discovery** after running discovery again (not once signed off).
+* **Change contacts**, **Reopen** (the customer can change signed-off answers and must sign off again) and
+  **Close** (the customer can no longer open it; inviting again starts afresh).
+
+You need **Tenant.Administration.ReadWrite** for these, **Tenant.Administration.Read** to see the tab. CIPP keeps
+which portal engagement belongs to each tenant in table `BpSecurityPortal`.
+
 ## Plan (0.5.0)
 
 The **Plan** tab shows what the add-on would build for the customer, worked out from the saved answers and the

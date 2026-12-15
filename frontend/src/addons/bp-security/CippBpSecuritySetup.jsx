@@ -68,6 +68,22 @@ export const settingRules = (def) => ({
         },
       }
     : {}),
+  ...(def.type === 'url'
+    ? {
+        pattern: {
+          value: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?\/?$/,
+          message: `${def.label} must be an https:// address with no path.`,
+        },
+      }
+    : {}),
+  ...(def.type === 'guid'
+    ? {
+        pattern: {
+          value: /^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/,
+          message: `${def.label} must be an ID like 00000000-0000-0000-0000-000000000000.`,
+        },
+      }
+    : {}),
 })
 
 /**
