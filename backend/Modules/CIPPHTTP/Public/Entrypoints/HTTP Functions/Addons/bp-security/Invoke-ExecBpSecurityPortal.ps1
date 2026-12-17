@@ -70,7 +70,8 @@ function Invoke-ExecBpSecurityPortal {
                 # A draft that left a suggested question unanswered (for example the staff contact) starts with the suggestion.
                 if ($Answers -isnot [hashtable]) { $Answers = if ($Answers) { $Answers | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable } else { @{} } }
                 foreach ($Q in @($Questions.sections | ForEach-Object { $_.questions } | Where-Object { $_.suggestPerson.userPrincipalName })) {
-                    if (-not $Answers[[string]$Q.id]) { $Answers[[string]$Q.id] = @{ displayName = [string]$Q.suggestPerson.displayName; userPrincipalName = [string]$Q.suggestPerson.userPrincipalName } }
+                    $Suggested = @{ displayName = [string]$Q.suggestPerson.displayName; userPrincipalName = [string]$Q.suggestPerson.userPrincipalName }
+                    if (-not $Answers[[string]$Q.id]) { $Answers[[string]$Q.id] = if ($Q.type -eq 'people') { , @($Suggested) } else { $Suggested } }
                 }
                 try { $Contacts = & $ReadContacts } catch [System.ArgumentException] { return (& $Reply ([HttpStatusCode]::BadRequest) @{ Results = $_.Exception.Message }) }
 

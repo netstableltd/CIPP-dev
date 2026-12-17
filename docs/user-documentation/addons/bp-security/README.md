@@ -35,8 +35,8 @@ is the one the questionnaire names; add anyone else who should help answer (they
 Send the customer the portal's address: they sign in, the portal checks they're one of the contacts in that tenant,
 and their answers save as they go. Only the approver can sign off.
 
-The staff contact starts as your support mailbox (Set-up tab), shown as "<your business name> support"; the
-customer removes it to pick someone in their business. A licence CIPP has no name for shows as "Other licence".
+The staff contact has a tick box for your support mailbox (Set-up tab), "<your business name> support", ticked to
+start with, and a picker for people in the customer's business; they can untick it. A licence CIPP has no name for shows as "Other licence".
 
 **Following up**: the tab shows each contact and whether they've signed in, how far the answers are, what still
 needs answering and a log of who changed what.

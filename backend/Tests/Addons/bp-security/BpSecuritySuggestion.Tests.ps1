@@ -15,7 +15,8 @@ Describe 'Business Premium security: suggested people' {
         $Q.suggestPerson.userPrincipalName | Should -Be 'support@partner.example'
         $Q.suggestPerson.displayName | Should -Be '%BP_BusinessName% support'
         $Answers = ConvertTo-CIPPBpSecurityPrefill -Questions $Questions -Snapshot $Snapshot
-        $Answers['contacts.staffContact'].userPrincipalName | Should -Be 'support@partner.example'
+        $Answers['contacts.staffContact'].Count | Should -Be 1
+        $Answers['contacts.staffContact'][0].userPrincipalName | Should -Be 'support@partner.example'
         $Answers['contacts.approver'].userPrincipalName | Should -Be 'alice@contoso.example'
     }
 

@@ -217,7 +217,8 @@ Describe 'Business Premium security customer portal' {
             $Sent.questions.signOff.declaration | Should -Match 'Example IT'
             $Sent.snapshot.PSObject.Properties.Name | Should -Not -Contain 'flags'
             $Sent.answers.'contacts.approver'.userPrincipalName | Should -Be 'alice@contoso.example'
-            $Sent.answers.'contacts.staffContact'.userPrincipalName | Should -Be 'support@partner.example'
+            @($Sent.answers.'contacts.staffContact').Count | Should -Be 1
+            $Sent.answers.'contacts.staffContact'[0].userPrincipalName | Should -Be 'support@partner.example'
             $Sent.answers.'contacts.staffContact'.displayName | Should -Be 'Example IT support'
             $Sent.questions.sections[0].questions[2].suggestPerson.userPrincipalName | Should -Be 'support@partner.example'
             (Get-CIPPBpSecurityPortalLink -Domain 'contoso.example').engagementId | Should -Be $script:EngagementId

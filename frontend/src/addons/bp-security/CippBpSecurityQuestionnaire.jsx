@@ -103,6 +103,12 @@ export const optionPerson = (option, users = []) => {
   return { displayName: String(option.value), userPrincipalName: '' }
 }
 
+/** Whether a person is the one the question suggests from your settings (for example your support mailbox). */
+export const isSuggested = (question, person) =>
+  !!question?.suggestPerson &&
+  String(person?.userPrincipalName ?? '').toLowerCase() ===
+    String(question.suggestPerson.userPrincipalName).toLowerCase()
+
 /** A form-safe key for an account (sign-in names have dots, which react-hook-form reads as paths). */
 export const safeKey = (upn) => `m_${String(upn ?? '').toLowerCase().replace(/[^a-z0-9]/g, '_')}`
 
@@ -126,8 +132,19 @@ export const toForm = (questions, answers = {}, snapshot) =>
           return [`q${i}`, (a ?? []).map(countryOption)]
         case 'person':
           return [`q${i}`, personOption(a)]
-        case 'people':
-          return [`q${i}`, (a ?? []).map(personOption).filter(Boolean)]
+        case 'people': {
+          const list = Array.isArray(a) ? a : a ? [a] : []
+          // The suggested contact (for example your support mailbox) is a tick box; everyone else is picked.
+          if (q.suggestPerson)
+            return [
+              `q${i}`,
+              {
+                suggested: list.some((p) => isSuggested(q, p)),
+                people: list.filter((p) => !isSuggested(q, p)).map(personOption).filter(Boolean),
+              },
+            ]
+          return [`q${i}`, list.map(personOption).filter(Boolean)]
+        }
         case 'peopleWithManager':
           return [
             `q${i}`,
@@ -173,7 +190,9 @@ export const fromForm = (questions, values = {}, snapshot) => {
         a = optionPerson(v, users) ?? undefined
         break
       case 'people':
-        a = (v ?? []).map((o) => optionPerson(o, users)).filter(Boolean)
+        a = (q.suggestPerson ? v?.people ?? [] : v ?? []).map((o) => optionPerson(o, users)).filter(Boolean)
+        if (q.suggestPerson && v?.suggested)
+          a = [{ displayName: q.suggestPerson.displayName, userPrincipalName: q.suggestPerson.userPrincipalName }, ...a]
         if (!a.length) a = undefined
         break
       case 'peopleWithManager':
@@ -300,14 +319,7 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
         )
       )
     : users
-  // A person from the add-on's settings (for example your support mailbox) comes first.
-  const suggested = question.suggestPerson
-  const peopleOptions = (
-    suggested &&
-    !people.some((u) => u.userPrincipalName?.toLowerCase() === suggested.userPrincipalName)
-      ? [suggested, ...people]
-      : people
-  ).map(personOption)
+  const peopleOptions = people.filter((u) => !isSuggested(question, u)).map(personOption)
   const needsAccount = question.fills?.startsWith('group:') || question.id === questions.signOff?.by
   const label = `${question.text}${question.required ? '' : ' (optional)'}`
   const common = { label, helperText: question.help, formControl, disabled }
@@ -377,6 +389,31 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
         />
       )
     case 'people':
+      if (question.suggestPerson)
+        // Your own contact (for example your support mailbox) is a tick box, ticked to start with.
+        return (
+          <Stack spacing={1}>
+            <Typography variant="body2">{label}</Typography>
+            <CippFormComponent
+              type="checkbox"
+              name={`${name}.suggested`}
+              label={personOption(question.suggestPerson).label}
+              formControl={formControl}
+              disabled={disabled}
+            />
+            <CippFormComponent
+              type="autoComplete"
+              name={`${name}.people`}
+              label="People in the customer's business"
+              helperText={question.help}
+              formControl={formControl}
+              disabled={disabled}
+              multiple
+              creatable={false}
+              options={peopleOptions}
+            />
+          </Stack>
+        )
       return (
         <CippFormComponent
           type="autoComplete"
