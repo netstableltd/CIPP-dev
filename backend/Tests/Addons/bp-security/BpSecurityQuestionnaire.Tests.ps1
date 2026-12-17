@@ -348,7 +348,7 @@ Describe 'Business Premium security questionnaire' {
             $Ca05.because | Should -Contain 'Which computers do staff use for work? Mostly company computers, some personal'
             (& $script:Ca $P 'ca02-admin-strong-mfa').variant | Should -BeNullOrEmpty
             ($P.intune | Where-Object id -EQ 'intune-windows-compliance').deploy | Should -BeTrue
-            ($P.standards | Where-Object name -EQ 'sharingCapability').settings.Level | Should -Be 'externalUserSharingOnly'
+            ($P.standards | Where-Object name -EQ 'sharingCapability').settings.sharingCapability | Should -Be 1
             ($P.standards | Where-Object name -EQ 'EXODisableAutoForwarding').deploy | Should -BeTrue
             ($P.standards | Where-Object name -EQ 'EnableFIDO2').deploy | Should -BeTrue
         }

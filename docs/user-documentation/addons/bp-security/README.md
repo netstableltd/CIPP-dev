@@ -11,7 +11,46 @@ check of who would be blocked before each wave, and tickets for the work done by
 
 What the baseline contains, and why: [The baseline](baseline.md).
 
-The page has six tabs: **Discovery**, **Questionnaire**, **Customer portal**, **Plan**, **History** and **Set-up**.
+The page has seven tabs: **Discovery**, **Questionnaire**, **Customer portal**, **Plan**, **Rollout**, **History**
+and **Set-up**.
+
+## Rollout: applying the plan (0.8.0)
+
+Once the customer's answers are signed off (and copied in from the customer portal, if they used it), the
+**Rollout** tab builds the plan in their tenant. You need **Tenant.Administration.ReadWrite**.
+
+**Apply** asks first, then:
+
+1. Makes this tenant's own copy of each sign-in (Conditional Access) policy, with its allowed countries, office
+   internet addresses and the choices from the answers. The copies go in CIPP's template library (marked with the
+   add-on and the tenant).
+2. Sets the tenant's custom variables, for example `%BP_OfficeIP%`.
+3. Makes the groups and adds the people the answers name. Nobody is ever removed from a group.
+4. Makes one **CIPP baseline** for the tenant with a stage per wave, and runs it. Every policy starts in
+   **report-only**, so nobody is blocked yet. The standards and Intune policies in the plan go in at the same time.
+
+The stages:
+
+| Stage | What it does |
+| --- | --- |
+| 1. Build | Everything in report-only. |
+| 2. Wave 1 | Admins, legacy sign-in, device code. Security Defaults are switched off. |
+| 3. Wave 2: early adopters | MFA and secure registration for the early adopters only (skipped if nobody is named). |
+| 4. Wave 2: everyone | The same for everyone; the early adopters' copies are switched off. |
+| 5. Wave 3 | Countries, devices and phones. |
+
+Before each wave, **Check who it would block** reads the last 7 days of sign-ins and lists who the wave's
+policies would have blocked or asked for more, while they were in report-only. Fix or exclude them, then
+**Move to** the next wave. The baseline runs straight away. **Back one stage** puts the last wave's policies back to
+report-only.
+
+**Apply again** after the answers change: it updates the policies, groups and baseline, and keeps the stage the
+tenant is at. CIPP's own Baselines page shows the same baseline, its drift and its history; change it from the
+add-on, not there, or the next Apply overwrites your change.
+
+**Tickets**: with the tenant mapped to an Atera customer (Integrations > Atera > Tenant Mapping), raise the plan's
+tasks as Atera tickets one stage at a time. Each task is raised once. The ticket's end user is the approver if they
+are an Atera contact.
 
 ## History: asking again (0.7.0)
 
@@ -87,8 +126,8 @@ discovery snapshot. It is a preview: nothing is created or changed. You need **T
 * Warnings point out what to check first: no early adopters, countries in the sign-in log that would be blocked,
   staff without the licences, a missing setting.
 
-A plan from draft answers can still change; sign the answers off first for the plan you'll apply. Applying it comes
-in the next version.
+A plan from draft answers can still change; sign the answers off first for the plan you'll apply. The Rollout
+tab applies it (0.8.0).
 
 ## Questionnaire (0.4.0, account types 0.4.1)
 

@@ -347,9 +347,9 @@
           "type": "single",
           "text": "Do you share files with people outside your business?",
           "options": [
-            { "value": "none", "label": "No", "means": "Files can only be shared inside the business.", "effects": [{ "standard": "sharingCapability", "settings": { "Level": "disabled" } }] },
-            { "value": "invited", "label": "Yes, with people we invite", "recommended": true, "means": "People outside the business must sign in to open a file. Their access expires after 90 days.", "effects": [{ "standard": "sharingCapability", "settings": { "Level": "externalUserSharingOnly" } }] },
-            { "value": "links", "label": "Yes, with links anyone can open", "means": "Anyone with the link can open the file. Easiest, but links can be forwarded.", "effects": [{ "standard": "sharingCapability", "settings": { "Level": "externalUserAndGuestSharing" } }] }
+            { "value": "none", "label": "No", "means": "Files can only be shared inside the business.", "effects": [{ "standard": "sharingCapability", "settings": { "sharingCapability": 0 } }] },
+            { "value": "invited", "label": "Yes, with people we invite", "recommended": true, "means": "People outside the business must sign in to open a file. Their access expires after 90 days.", "effects": [{ "standard": "sharingCapability", "settings": { "sharingCapability": 1 } }] },
+            { "value": "links", "label": "Yes, with links anyone can open", "means": "Anyone with the link can open the file. Easiest, but links can be forwarded.", "effects": [{ "standard": "sharingCapability", "settings": { "sharingCapability": 2 } }] }
           ],
           "required": true
         },
