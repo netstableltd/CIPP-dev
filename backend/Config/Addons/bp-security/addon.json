@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "bp-security",
   "name": "Business Premium security",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings, loads the templates into CIPP's template library, takes a read-only discovery snapshot of a customer's tenant, holds the questionnaire (pre-filled from discovery, filled in with the customer on a call or by the customer on your own customer portal, and signed off) and previews the plan the answers lead to.",
   "author": "Netstable",
   "category": "Standard process",
