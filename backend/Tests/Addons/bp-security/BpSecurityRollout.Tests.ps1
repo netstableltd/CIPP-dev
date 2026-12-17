@@ -201,6 +201,7 @@ Describe 'Business Premium security rollout' {
             $B = & $script:BuildFor $A
             @($B.baseline.stages.name) | Should -Not -Contain 'Wave 2: early adopters'
             @($B.templates | Where-Object pilot).Count | Should -Be 0
+            @($B.stages | Where-Object name -EQ 'Wave 2: everyone').off.Count | Should -Be 0
         }
     }
 
