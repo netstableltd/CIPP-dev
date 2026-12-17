@@ -67,6 +67,11 @@ function Invoke-ExecBpSecurityPortal {
                 if (-not $Snapshot) { return (& $Reply ([HttpStatusCode]::BadRequest) @{ Results = 'Run discovery for this tenant first: the questions are about what it finds.' }) }
                 if ($Saved.status -eq 'signedOff') { return (& $Reply ([HttpStatusCode]::BadRequest) @{ Results = 'These answers are already signed off. Reopen them first if the customer should change them.' }) }
                 $Answers = if ($Saved) { $Saved.answers } else { ConvertTo-CIPPBpSecurityPrefill -Questions $Questions -Snapshot $Snapshot }
+                # A draft that left a suggested question unanswered (for example the staff contact) starts with the suggestion.
+                if ($Answers -isnot [hashtable]) { $Answers = if ($Answers) { $Answers | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable } else { @{} } }
+                foreach ($Q in @($Questions.sections | ForEach-Object { $_.questions } | Where-Object { $_.suggestPerson.userPrincipalName })) {
+                    if (-not $Answers[[string]$Q.id]) { $Answers[[string]$Q.id] = @{ displayName = [string]$Q.suggestPerson.displayName; userPrincipalName = [string]$Q.suggestPerson.userPrincipalName } }
+                }
                 try { $Contacts = & $ReadContacts } catch [System.ArgumentException] { return (& $Reply ([HttpStatusCode]::BadRequest) @{ Results = $_.Exception.Message }) }
 
                 $Consent = Set-CIPPBpSecurityPortalConsent -TenantFilter $Domain -AppId $Settings.portalSignInAppId
