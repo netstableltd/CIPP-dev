@@ -138,7 +138,7 @@ const Plan = ({ data }) => {
       ))}
       <Typography variant="body1">{planSummary(plan)}</Typography>
       <Typography variant="body2" color="text.secondary">
-        Nothing has been created. This is what Apply will build: one CIPP baseline for this tenant, with every
+        Nothing has been created here. The Rollout tab applies it: one CIPP baseline for this tenant, with every
         policy in report-only first, then switched on in waves.
         {plan.takesOver?.securityDefaults ? ' Security defaults are on and are switched off when the policies take over.' : ''}
       </Typography>

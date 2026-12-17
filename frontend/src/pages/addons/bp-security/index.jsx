@@ -8,12 +8,14 @@ import { CippBpSecurityQuestionnaire } from '../../../addons/bp-security/CippBpS
 import { CippBpSecurityPlan } from '../../../addons/bp-security/CippBpSecurityPlan'
 import { CippBpSecurityPortal } from '../../../addons/bp-security/CippBpSecurityPortal'
 import { CippBpSecurityHistory } from '../../../addons/bp-security/CippBpSecurityHistory'
+import { CippBpSecurityRollout } from '../../../addons/bp-security/CippBpSecurityRollout'
 
 const parts = [
   { label: 'Discovery', Part: CippBpSecurityDiscovery },
   { label: 'Questionnaire', Part: CippBpSecurityQuestionnaire },
   { label: 'Customer portal', Part: CippBpSecurityPortal },
   { label: 'Plan', Part: CippBpSecurityPlan },
+  { label: 'Rollout', Part: CippBpSecurityRollout },
   { label: 'History', Part: CippBpSecurityHistory },
   { label: 'Set-up', Part: CippBpSecuritySetup },
 ]

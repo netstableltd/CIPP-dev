@@ -7,6 +7,9 @@ Describe 'Business Premium security baseline' {
         $script:Baseline = Get-Content (Join-Path $script:Dir 'baseline.json') -Raw | ConvertFrom-Json
         $script:Questions = Get-Content (Join-Path $script:Dir 'questions.json') -Raw | ConvertFrom-Json
         $script:Standards = Get-Content (Join-Path $script:Dir '../../standards.json') -Raw | ConvertFrom-Json
+        # Apply deploys through CIPP Baselines: its catalogue of standards, one file per standard.
+        $script:Catalogue = @{}
+        foreach ($File in Get-ChildItem (Join-Path $script:Dir '../../BaselineStandards') -Recurse -Filter '*.json') { $script:Catalogue[$File.BaseName] = (Get-Content $File.FullName -Raw | ConvertFrom-Json).variables }
         $script:AllQuestions = @($script:Questions.sections | ForEach-Object { $_.questions })
         $script:AllOptions = @($script:AllQuestions | ForEach-Object { $_.options } | Where-Object { $_ })
         $script:AllEffects = @($script:AllOptions | ForEach-Object { $_.effects } | Where-Object { $_ })
@@ -182,24 +185,24 @@ Describe 'Business Premium security baseline' {
     }
 
     Context 'CIPP standards' {
-        It 'every standard exists in this CIPP version' {
-            $Known = @($script:Standards.name | ForEach-Object { $_ -replace '^standards\.', '' })
-            @($script:Baseline.standards.name | Where-Object { $_ -notin $Known }) | Should -BeNullOrEmpty
+        It 'every standard exists in CIPP Baselines' {
+            @($script:Baseline.standards.name | Where-Object { -not $script:Catalogue.ContainsKey($_) }) | Should -BeNullOrEmpty
         }
-        It 'every setting is one the standard has' {
+        It 'every setting is one the standard has, with an allowed value' {
             foreach ($S in $script:Baseline.standards | Where-Object { $_.settings }) {
-                $Def = $script:Standards | Where-Object name -EQ "standards.$($S.name)"
-                $Fields = @($Def.addedComponent | Where-Object { $_ } | ForEach-Object { $_.name -replace "^standards\.$($S.name)\.", '' })
-                foreach ($Key in $S.settings.PSObject.Properties.Name) { $Fields | Should -Contain $Key -Because $S.name }
+                foreach ($Prop in $S.settings.PSObject.Properties) {
+                    $Field = $script:Catalogue[$S.name].PSObject.Properties[$Prop.Name]
+                    $Field | Should -Not -BeNullOrEmpty -Because "$($S.name).$($Prop.Name)"
+                    if (@($Field.Value.options | Where-Object { $_ }).Count) { @($Field.Value.options | ForEach-Object { "$($_.value ?? $_)" }) | Should -Contain "$($Prop.Value)" -Because "$($S.name).$($Prop.Name)" }
+                }
             }
         }
         It 'every setting an answer picks is one the standard has, with an allowed value' {
             foreach ($E in $script:AllEffects | Where-Object { $_.standard -and $_.settings }) {
-                $Def = $script:Standards | Where-Object name -EQ "standards.$($E.standard)"
                 foreach ($Prop in $E.settings.PSObject.Properties) {
-                    $Field = $Def.addedComponent | Where-Object { $_.name -eq "standards.$($E.standard).$($Prop.Name)" }
+                    $Field = $script:Catalogue[$E.standard].PSObject.Properties[$Prop.Name]
                     $Field | Should -Not -BeNullOrEmpty -Because "$($E.standard).$($Prop.Name)"
-                    if (@($Field.options | Where-Object { $_ }).Count) { $Field.options.value | Should -Contain $Prop.Value }
+                    if (@($Field.Value.options | Where-Object { $_ }).Count) { @($Field.Value.options | ForEach-Object { "$($_.value ?? $_)" }) | Should -Contain "$($Prop.Value)" -Because "$($E.standard).$($Prop.Name)" }
                 }
             }
         }

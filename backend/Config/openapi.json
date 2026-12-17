@@ -17522,6 +17522,82 @@
         "x-cipp-role": "Tenant.Administration.ReadWrite"
       }
     },
+    "/api/ExecBpSecurityRollout": {
+      "post": {
+        "summary": "ExecBpSecurityRollout",
+        "operationId": "ExecBpSecurityRollout",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): rolls the plan out to the tenant in tenantFilter. Action Apply (Confirm must be true) builds what the plan says: the tenant's own copies of the Conditional Access templates, its custom variables, the groups and who is in them, and one CIPP baseline with a stage per wave; then runs it, so every policy is created in report-only. Applying again updates all of these and keeps the tenant's stage. Impact reads the sign-in log (read only) for who the next stage's policies would have blocked. Next and Back move the tenant one stage (Confirm must be true) and run the baseline, which switches the stage's policies on or back. Run runs the baseline now. Tickets raises the plan's tasks for one Stage (invite, review, build, impact, enforce or handover) as Atera tickets on the customer mapped to the tenant, once each. Changes the customer's tenant (Apply, Next, Back, Run), CIPP's template library, custom variables and baselines, and Atera (Tickets).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string"
+                  },
+                  "Confirm": {
+                    "type": "boolean"
+                  },
+                  "Stage": {
+                    "type": "string"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "502": {
+            "description": "BadGateway"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.ReadWrite"
+      }
+    },
     "/api/ExecBpSecuritySetup": {
       "post": {
         "summary": "ExecBpSecuritySetup",
@@ -49320,6 +49396,69 @@
                   "items": {
                     "type": "object",
                     "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
+      }
+    },
+    "/api/ListBpSecurityRollout": {
+      "get": {
+        "summary": "ListBpSecurityRollout",
+        "operationId": "ListBpSecurityRollout",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): the rollout for the tenant in tenantFilter. Blockers says what stops Apply; Preview is what Apply would build now (the stages and what each switches on, the policies, groups and warnings); Rollout is what was applied (when, by whom, the CIPP baseline, its stage for this tenant, the tickets raised) and Changed whether the plan differs from what was applied. Atera says whether the tenant is mapped to an Atera customer, for tickets. Reads only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "members": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "name": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "pilot": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "wave": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
                   }
                 }
               }
