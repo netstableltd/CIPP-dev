@@ -325,8 +325,20 @@ export const CippBpSecurityDiscovery = () => {
             {saved.isLoading ? (
               <Skeleton variant="rounded" height={200} />
             ) : saved.isError ? (
-              <Alert severity="error">
-                The last snapshot couldn&apos;t be loaded.
+              <Alert
+                severity="error"
+                action={
+                  <Button color="inherit" size="small" onClick={() => saved.refetch()}>
+                    Try again
+                  </Button>
+                }
+              >
+                The last snapshot couldn&apos;t be loaded
+                {saved.error?.response?.data?.Results
+                  ? `: ${saved.error.response.data.Results}`
+                  : saved.error?.message
+                    ? ` (${saved.error.message}). CIPP may still be starting up; try again in a minute.`
+                    : '.'}
               </Alert>
             ) : snapshot ? (
               <Snapshot snapshot={snapshot} />

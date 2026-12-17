@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "bp-security",
   "name": "Business Premium security",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "Sets up Microsoft 365 Business Premium security for a customer in stages: Conditional Access, Intune and CIPP standards from one baseline, chosen by the customer's answers to a questionnaire. Built on CIPP Baselines: CIPP deploys the policies and watches for drift; the add-on adds the questionnaire, the impact check before each wave and tickets for the manual work. Policy and group names start with your own short name (for example AB-BP) and customers see your business name, both CIPP custom variables. This version holds those settings, loads the templates into CIPP's template library, takes a read-only discovery snapshot of a customer's tenant, holds the questionnaire (pre-filled from discovery, filled in with the customer on a call or by the customer on your own customer portal, and signed off) and previews the plan the answers lead to.",
   "author": "Netstable",
   "category": "Standard process",
@@ -25,11 +25,13 @@
   ],
   "endpoints": [
     "ExecBpSecurityDiscovery",
+    "ExecBpSecurityHistory",
     "ExecBpSecurityPortal",
     "ExecBpSecurityQuestionnaire",
     "ExecBpSecuritySetup",
     "ListBpSecurity",
     "ListBpSecurityDiscovery",
+    "ListBpSecurityHistory",
     "ListBpSecurityPlan",
     "ListBpSecurityPortal",
     "ListBpSecurityQuestionnaire"
@@ -86,6 +88,10 @@
     {
       "table": "BpSecurityPortal",
       "what": "Which customer portal engagement belongs to each customer tenant (row <tenant domain> / current): its ID, who invited the customer and when. The answers stay on the portal until copied into BpSecurityAnswers."
+    },
+    {
+      "table": "BpSecurityRounds",
+      "what": "A copy of each sign-off (row <tenant domain> / <signed-off time>): the answers, the questionnaire version and the questions asked, so the History tab can show what each round answered and what changed since. Delete the table to remove them."
     }
   ],
   "graphPermissions": "None of its own. Discovery only reads, through CIPP's existing access (GDAP): CIPP's cached tenant data, the sign-in log (AuditLog.Read.All) and managers (User.Read.All). Inviting a customer to the customer portal adds the portal's sign-in app to their tenant and gives it admin consent for openid, profile and email only (Application.ReadWrite.All, DelegatedPermissionGrant.ReadWrite.All through GDAP). CIPP calls the portal with its own managed identity, which needs the portal API's Engagements.Manage app role. Deploying to a tenant goes through CIPP Baselines."

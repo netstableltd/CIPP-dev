@@ -72,7 +72,7 @@ function Invoke-ExecBpSecurityQuestionnaire {
             how         = 'Agreed with us on a call; recorded in CIPP'
             declaration = [string]$Questions.signOff.declaration
         }
-        $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'signedOff' -SavedBy $User -QuestionsVersion $Questions.version -SnapshotTakenAt $TakenAt -SignOff $SignOff
+        $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'signedOff' -SavedBy $User -QuestionsVersion $Questions.version -SnapshotTakenAt $TakenAt -SignOff $SignOff -Questions $Questions
         $Message = "Signed off by $($Approver.displayName), recorded by $(if ($User) { $User } else { 'CIPP' })."
         Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Domain -message "Business Premium security questionnaire: $Message" -Sev 'Info'
         return (& $Reply ([HttpStatusCode]::OK) @{ Results = $Message })

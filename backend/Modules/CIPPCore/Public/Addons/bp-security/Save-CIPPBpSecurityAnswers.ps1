@@ -18,7 +18,9 @@ function Save-CIPPBpSecurityAnswers {
         [string]$SavedBy,
         [string]$QuestionsVersion,
         [string]$SnapshotTakenAt,
-        $SignOff
+        $SignOff,
+        # Signed off: the questions answered, kept with the round (Add-CIPPBpSecurityRound).
+        $Questions
     )
 
     $Table = Get-CIPPTable -TableName 'BpSecurityAnswers'
@@ -34,5 +36,9 @@ function Save-CIPPBpSecurityAnswers {
         SignOff          = $(if ($SignOff) { [string](ConvertTo-Json -InputObject $SignOff -Depth 10 -Compress) } else { '' })
     }
     Add-CIPPAzDataTableEntity @Table -Entity $Entity -Force
+    # Each sign-off is kept as a round, so the History tab can show which version was answered when.
+    if ($Status -eq 'signedOff') {
+        $null = Add-CIPPBpSecurityRound -Domain $Domain -Answers $Answers -QuestionsVersion $QuestionsVersion -SavedBy $SavedBy -SnapshotTakenAt $SnapshotTakenAt -SignOff $SignOff -Questions $Questions
+    }
     $Entity
 }

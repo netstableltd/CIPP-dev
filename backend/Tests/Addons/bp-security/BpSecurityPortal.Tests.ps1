@@ -59,7 +59,7 @@ Describe 'Business Premium security customer portal' {
 
         foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecuritySnapshot', 'Get-CIPPBpSecuritySettings',
             'Test-CIPPBpSecuritySettings', 'Get-CIPPBpSecurityQuestionRows', 'ConvertTo-CIPPBpSecurityPrefill', 'Add-CIPPBpSecuritySuggestion', 'ConvertTo-CIPPBpSecurityAnswers', 'Test-CIPPBpSecurityQuestionShown',
-            'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'ConvertTo-CIPPBpSecurityPortalSnapshot', 'Invoke-CIPPBpSecurityPortalApi',
+            'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'Add-CIPPBpSecurityRound', 'Get-CIPPBpSecurityQuestionFingerprint', 'ConvertTo-CIPPBpSecurityPortalSnapshot', 'Invoke-CIPPBpSecurityPortalApi',
             'Set-CIPPBpSecurityPortalConsent', 'Get-CIPPBpSecurityPortalLink', 'Invoke-ListBpSecurityPortal', 'Invoke-ExecBpSecurityPortal') {
             . (& $Find "$Name.ps1")
         }

@@ -136,7 +136,7 @@ function Invoke-ExecBpSecurityPortal {
                         declaration = [string]$E.signOff.declaration
                         signedInAs  = $E.signOff.signedInAs
                     }
-                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'signedOff' -SavedBy "Customer portal ($($E.signOff.signedInAs.email))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt -SignOff $SignOff
+                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'signedOff' -SavedBy "Customer portal ($($E.signOff.signedInAs.email))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt -SignOff $SignOff -Questions $(if ($E.questions) { $E.questions } else { $Questions })
                     $Message = "Copied the answers $($SignOff.approver.displayName) signed off in the portal on $($SignOff.at)."
                 } else {
                     $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'draft' -SavedBy "Customer portal ($($E.savedBy))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt
