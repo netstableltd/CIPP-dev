@@ -33,7 +33,7 @@ Describe 'Business Premium security questionnaire' {
         function Get-Tenants { param($TenantFilter) if ($TenantFilter -in 'contoso.example', 'contoso-id') { [pscustomobject]@{ defaultDomainName = 'contoso.example'; displayName = 'Contoso (synthetic)' } } }
 
         foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecuritySnapshot',
-            'Get-CIPPBpSecurityQuestionRows', 'ConvertTo-CIPPBpSecurityPrefill', 'ConvertTo-CIPPBpSecurityAnswers', 'Test-CIPPBpSecurityQuestionShown',
+            'Get-CIPPBpSecurityQuestionRows', 'ConvertTo-CIPPBpSecurityPrefill', 'Add-CIPPBpSecuritySuggestion', 'ConvertTo-CIPPBpSecurityAnswers', 'Test-CIPPBpSecurityQuestionShown',
             'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'Invoke-ListBpSecurityQuestionnaire', 'Invoke-ExecBpSecurityQuestionnaire',
             'ConvertTo-CIPPBpSecurityPlan', 'Get-CIPPBpSecuritySettings', 'Get-CIPPBpSecurityTemplateEntity', 'Invoke-ListBpSecurityPlan') {
             . (& $Find "$Name.ps1")

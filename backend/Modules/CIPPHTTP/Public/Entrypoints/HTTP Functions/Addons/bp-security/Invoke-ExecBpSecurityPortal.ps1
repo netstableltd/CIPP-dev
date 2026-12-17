@@ -35,6 +35,7 @@ function Invoke-ExecBpSecurityPortal {
         }
         $Config = Get-CIPPBpSecurityConfig
         $Questions = $Config.Questions
+        Add-CIPPBpSecuritySuggestion -Questions $Questions -Settings $Settings
         $Saved = Get-CIPPBpSecurityAnswers -TenantFilter $Domain
         $Snapshot = Get-CIPPBpSecuritySnapshot -TenantFilter $Domain
         $Link = Get-CIPPBpSecurityPortalLink -Domain $Domain

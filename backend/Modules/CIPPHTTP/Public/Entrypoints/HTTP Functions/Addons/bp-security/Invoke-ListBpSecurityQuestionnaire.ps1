@@ -13,6 +13,7 @@ function Invoke-ListBpSecurityQuestionnaire {
     $TenantFilter = $Request.Query.tenantFilter ?? $Request.Body.tenantFilter
     try {
         $Config = Get-CIPPBpSecurityConfig
+        Add-CIPPBpSecuritySuggestion -Questions $Config.Questions -Settings (Get-CIPPBpSecuritySettings)
         $Body = @{ Questions = $Config.Questions; Ready = $Config.Ready; Status = 'new'; Answers = $null; Problems = @() }
         if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
             $Snapshot = Get-CIPPBpSecuritySnapshot -TenantFilter $TenantFilter
