@@ -300,7 +300,14 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
         )
       )
     : users
-  const peopleOptions = people.map(personOption)
+  // A person from the add-on's settings (for example your support mailbox) comes first.
+  const suggested = question.suggestPerson
+  const peopleOptions = (
+    suggested &&
+    !people.some((u) => u.userPrincipalName?.toLowerCase() === suggested.userPrincipalName)
+      ? [suggested, ...people]
+      : people
+  ).map(personOption)
   const needsAccount = question.fills?.startsWith('group:') || question.id === questions.signOff?.by
   const label = `${question.text}${question.required ? '' : ' (optional)'}`
   const common = { label, helperText: question.help, formControl, disabled }

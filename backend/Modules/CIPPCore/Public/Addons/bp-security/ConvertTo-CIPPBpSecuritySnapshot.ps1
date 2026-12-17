@@ -97,7 +97,8 @@ function ConvertTo-CIPPBpSecuritySnapshot {
     $Users = foreach ($U in $People) {
         $Upn = [string]$U.userPrincipalName
         $Skus = @($U.assignedLicenses | ForEach-Object { [string]$_.skuId } | Where-Object { $_ })
-        $Licence = @($Skus | ForEach-Object { if ($Data.SkuNames[$_]) { $Data.SkuNames[$_] } else { $_ } }) -join ', '
+        # A licence CIPP has no name for shows as 'Other licence': its ID means nothing to the customer.
+        $Licence = @($Skus | ForEach-Object { if ($Data.SkuNames[$_]) { $Data.SkuNames[$_] } else { 'Other licence' } } | Select-Object -Unique) -join ', '
         $Last = & $ToDate ($U.signInActivity.lastSuccessfulSignInDateTime ?? $U.signInActivity.lastSignInDateTime)
         $Created = & $ToDate $U.createdDateTime
         $Methods = @($Mfa[$Upn].MFAMethods | Where-Object { $_ })
