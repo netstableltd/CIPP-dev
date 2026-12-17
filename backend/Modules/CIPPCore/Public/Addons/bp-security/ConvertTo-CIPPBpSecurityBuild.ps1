@@ -208,19 +208,19 @@ function ConvertTo-CIPPBpSecurityBuild {
     $Waves = @{}; foreach ($W in @($Baseline.waves)) { $Waves[[int]$W.wave] = [string]$W.who }
     $W1 = @($Main | Where-Object wave -EQ 1)
     $Stages.Add((& $Stage 'Wave 1' @($W1 | ForEach-Object { & $CaStandard $_ 'enabled' $true })))
-    $Summary.Add([pscustomobject]@{ stage = 2; name = 'Wave 1'; who = $Waves[1]; on = @($W1.name); off = @() })
+    $Summary.Add([pscustomobject]@{ stage = 2; name = 'Wave 1'; who = $Waves[1]; on = @($W1 | ForEach-Object name); off = @() })
 
     $W2 = @($Main | Where-Object wave -EQ 2)
     if ($Pilots.Count) {
         $Stages.Add((& $Stage 'Wave 2: early adopters' @($Pilots | ForEach-Object { & $CaStandard $_ 'enabled' $true })))
-        $Summary.Add([pscustomobject]@{ stage = $Stages.Count; name = 'Wave 2: early adopters'; who = "The early adopters: $(@($PilotGroup.members | ForEach-Object { $_.displayName }) -join ', ')."; on = @($Pilots.name); off = @() })
+        $Summary.Add([pscustomobject]@{ stage = $Stages.Count; name = 'Wave 2: early adopters'; who = "The early adopters: $(@($PilotGroup.members | ForEach-Object { $_.displayName }) -join ', ')."; on = @($Pilots | ForEach-Object name); off = @() })
     }
     $Stages.Add((& $Stage 'Wave 2: everyone' (@($W2 | ForEach-Object { & $CaStandard $_ 'enabled' $true }) + @($Pilots | ForEach-Object { & $CaStandard $_ 'disabled' $true }))))
-    $Summary.Add([pscustomobject]@{ stage = $Stages.Count; name = 'Wave 2: everyone'; who = $Waves[2]; on = @($W2.name); off = @($Pilots.name) })
+    $Summary.Add([pscustomobject]@{ stage = $Stages.Count; name = 'Wave 2: everyone'; who = $Waves[2]; on = @($W2 | ForEach-Object name); off = @($Pilots | ForEach-Object name) })
 
     $W3 = @($Main | Where-Object wave -GE 3)
     $Stages.Add((& $Stage 'Wave 3' @($W3 | ForEach-Object { & $CaStandard $_ 'enabled' $true })))
-    $Summary.Add([pscustomobject]@{ stage = $Stages.Count; name = 'Wave 3'; who = $Waves[3]; on = @($W3.name); off = @() })
+    $Summary.Add([pscustomobject]@{ stage = $Stages.Count; name = 'Wave 3'; who = $Waves[3]; on = @($W3 | ForEach-Object name); off = @() })
 
     [pscustomobject]@{
         templates = @($Policies)
