@@ -11,7 +11,26 @@ check of who would be blocked before each wave, and tickets for the work done by
 
 What the baseline contains, and why: [The baseline](baseline.md).
 
-The page has four tabs: **Discovery**, **Questionnaire**, **Plan** and **Set-up**.
+The page has six tabs: **Discovery**, **Questionnaire**, **Customer portal**, **Plan**, **History** and **Set-up**.
+
+## History: asking again (0.7.0)
+
+Each time the customer signs the answers off (on a call, or in the customer portal) is a **round**. CIPP keeps a
+copy of every round: the answers, who signed off, how, and which version of the questionnaire they answered.
+
+The **History** tab lists the rounds, newest first, and compares the last round with today's questions:
+
+- **Up to date**: nothing needs asking again.
+- **Ask the customer again**: it lists the questions that were added, changed or are no longer asked since the last
+  round. Changes to help text alone don't count.
+
+To ask again, press **Start a new round**. The signed-off answers become a draft again, kept as they were, so the
+customer only checks them and answers what's new. A questionnaire still open in the customer portal is closed.
+Then invite the customer from the **Customer portal** tab, or go through it on a call. When they sign off, it
+becomes the next round. Earlier rounds are never changed.
+
+Answers signed off before 0.7.0 show as round 1. CIPP didn't keep the questions they answered, so the tab goes by
+the questionnaire version number for them.
 
 ## Customer portal (0.6.0)
 

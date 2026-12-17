@@ -34,8 +34,8 @@ Describe 'Business Premium security questionnaire' {
 
         foreach ($Name in 'Get-CIPPBpSecurityConfig', 'Get-CIPPBpSecurityVariables', 'Read-CIPPBpSecurityFile', 'Get-CIPPBpSecuritySnapshot',
             'Get-CIPPBpSecurityQuestionRows', 'ConvertTo-CIPPBpSecurityPrefill', 'Add-CIPPBpSecuritySuggestion', 'ConvertTo-CIPPBpSecurityAnswers', 'Test-CIPPBpSecurityQuestionShown',
-            'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'Invoke-ListBpSecurityQuestionnaire', 'Invoke-ExecBpSecurityQuestionnaire',
-            'ConvertTo-CIPPBpSecurityPlan', 'Get-CIPPBpSecuritySettings', 'Get-CIPPBpSecurityTemplateEntity', 'Invoke-ListBpSecurityPlan') {
+            'Test-CIPPBpSecurityAnswers', 'Get-CIPPBpSecurityAnswers', 'Save-CIPPBpSecurityAnswers', 'Add-CIPPBpSecurityRound', 'Get-CIPPBpSecurityQuestionFingerprint', 'Invoke-ListBpSecurityQuestionnaire', 'Invoke-ExecBpSecurityQuestionnaire',
+            'ConvertTo-CIPPBpSecurityPlan', 'Get-CIPPBpSecuritySettings', 'Get-CIPPBpSecurityTemplateEntity', 'Invoke-ListBpSecurityPlan', 'Get-CIPPBpSecurityRounds', 'Compare-CIPPBpSecurityQuestions', 'Get-CIPPBpSecurityPortalLink', 'Invoke-ListBpSecurityHistory', 'Invoke-ExecBpSecurityHistory') {
             . (& $Find "$Name.ps1")
         }
         $script:Questions = (Get-CIPPBpSecurityConfig -Raw).Questions
@@ -430,6 +430,76 @@ Describe 'Business Premium security questionnaire' {
             $R.Body.Problems.Count | Should -Be 0
             (& $script:Ca $R.Body.Plan 'ca01-require-mfa').name | Should -Be 'EX-BP CA01 Require MFA for all users'
             $R.Body.Plan.baseline.name | Should -Be 'EX-BP Contoso (synthetic)'
+        }
+    }
+
+    Context 'rounds and history' {
+        BeforeAll {
+            $script:SignOff = { Invoke-ExecBpSecurityQuestionnaire -Request (& $script:Request @{ tenantFilter = 'contoso.example'; Action = 'SignOff'; Approved = $true; Answers = (& $script:AsSent (& $script:Complete)) }) }
+            $script:History = { (Invoke-ListBpSecurityHistory -Request (& $script:Request $null @{ tenantFilter = 'contoso.example' })).Body }
+        }
+        It 'fingerprints every question and spots added, changed and removed ones' {
+            $Before = Get-CIPPBpSecurityQuestionFingerprint -Questions $script:Questions
+            $Before.Contains('timing.day') | Should -BeTrue
+            (Compare-CIPPBpSecurityQuestions -Previous $Before -Questions $script:Questions).Count | Should -Be 0
+            $Edited = $script:Questions | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            ($Edited.sections.questions | Where-Object id -EQ 'timing.day').text = 'Which day suits you?'
+            ($Edited.sections.questions | Where-Object id -EQ 'contacts.approver').help = 'Help text alone is not a change.'
+            $Edited.sections[0].questions += [pscustomobject]@{ id = 'contacts.new'; type = 'text'; text = 'A new question' }
+            $Old = [ordered]@{}
+            foreach ($K in $Before.Keys) { $Old[$K] = $Before[$K] }
+            $Old['gone.question'] = @{ text = 'An old question'; hash = 'x' }
+            # Read back from JSON, as stored.
+            $Stored = $Old | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+            $C = Compare-CIPPBpSecurityQuestions -Previous $Stored -Questions $Edited
+            $C.added.id | Should -Be 'contacts.new'
+            $C.changed.id | Should -Be 'timing.day'
+            $C.removed.id | Should -Be 'gone.question'
+            $C.Count | Should -Be 3
+        }
+        It 'keeps each sign-off as a round with the version answered' {
+            (& $script:History).Rounds.Count | Should -Be 0
+            (& $script:SignOff).StatusCode | Should -Be 200
+            $H = & $script:History
+            $H.Rounds.Count | Should -Be 1
+            $H.Rounds[0].round | Should -Be 1
+            $H.Rounds[0].questionsVersion | Should -Be $script:Questions.version
+            $H.Rounds[0].approver.userPrincipalName | Should -Be 'alice@contoso.example'
+            $H.NeedsNewRound | Should -BeFalse
+            $H.Current.status | Should -Be 'signedOff'
+        }
+        It 'says when questions changed since the last round' {
+            $null = & $script:SignOff
+            $Row = $script:Rows | Where-Object Table -EQ 'BpSecurityRounds' | Select-Object -First 1
+            $Fp = $Row.Fingerprint | ConvertFrom-Json -AsHashtable
+            $Fp.Remove('timing.day')
+            $Fp['timing.comms'].hash = 'changed'
+            $Row.Fingerprint = $Fp | ConvertTo-Json -Depth 5 -Compress
+            $H = & $script:History
+            $H.NeedsNewRound | Should -BeTrue
+            $H.Changes.added.id | Should -Be 'timing.day'
+            $H.Changes.changed.id | Should -Be 'timing.comms'
+        }
+        It 'starts a new round: answers become a draft, the old round stays, the next sign-off is round 2' {
+            $null = & $script:SignOff
+            $R = Invoke-ExecBpSecurityHistory -Request (& $script:Request @{ tenantFilter = 'contoso.example'; Action = 'StartRound' })
+            $R.StatusCode | Should -Be 200
+            $R.Body.Results | Should -Match '^New round started'
+            $Saved = Get-CIPPBpSecurityAnswers -TenantFilter 'contoso.example'
+            $Saved.status | Should -Be 'draft'
+            $Saved.answers['timing.day'] | Should -Be 'tue'
+            (& $script:History).Rounds.Count | Should -Be 1
+            (Invoke-ExecBpSecurityHistory -Request (& $script:Request @{ tenantFilter = 'contoso.example'; Action = 'StartRound' })).Body.Results | Should -Match '^Nothing to do'
+            Start-Sleep -Seconds 1
+            $null = & $script:SignOff
+            (& $script:History).Rounds.round | Should -Be @(2, 1)
+        }
+        It 'shows answers signed off before rounds were kept as round 1' {
+            $null = & $script:SignOff
+            foreach ($Row in @($script:Rows | Where-Object Table -EQ 'BpSecurityRounds')) { $null = $script:Rows.Remove($Row) }
+            $H = & $script:History
+            $H.Rounds.Count | Should -Be 1
+            $H.NeedsNewRound | Should -BeFalse
         }
     }
 }

@@ -17286,6 +17286,76 @@
         "x-cipp-role": "Tenant.Administration.ReadWrite"
       }
     },
+    "/api/ExecBpSecurityHistory": {
+      "post": {
+        "summary": "ExecBpSecurityHistory",
+        "operationId": "ExecBpSecurityHistory",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): Action StartRound starts a new round of the questionnaire for the tenant in tenantFilter, for example after questions were added. Signed-off answers become a draft again (kept as they are, so the customer only answers what is new or changed; the round they signed off stays in the history), and a questionnaire open in the customer portal is closed so the customer can be invited again. Only CIPP's own storage and the portal change: nothing in the tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "502": {
+            "description": "BadGateway"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.ReadWrite"
+      }
+    },
     "/api/ExecBpSecurityPortal": {
       "post": {
         "summary": "ExecBpSecurityPortal",
@@ -49051,6 +49121,52 @@
           "Addons > bp-security"
         ],
         "description": "Community Additions > Business Premium security (add-on bp-security): the last discovery snapshot saved for the tenant in tenantFilter (Snapshot is null if discovery hasn't been run there).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
+      }
+    },
+    "/api/ListBpSecurityHistory": {
+      "get": {
+        "summary": "ListBpSecurityHistory",
+        "operationId": "ListBpSecurityHistory",
+        "tags": [
+          "Addons > bp-security"
+        ],
+        "description": "Community Additions > Business Premium security (add-on bp-security): the questionnaire's history for the tenant in tenantFilter. Rounds lists each sign-off (newest first) with the questionnaire version it answered, who signed off and how. Changes says which questions were added, changed or removed since the last round, and NeedsNewRound whether the customer should answer again. Current is where the answers are now (draft or signed off) and whether the customer portal has the questionnaire open. Reads only.",
         "parameters": [
           {
             "$ref": "#/components/parameters/tenantFilter"
