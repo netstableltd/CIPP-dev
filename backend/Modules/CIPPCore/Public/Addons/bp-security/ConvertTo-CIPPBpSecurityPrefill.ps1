@@ -67,7 +67,8 @@ function ConvertTo-CIPPBpSecurityPrefill {
         }
         # A person from the add-on's settings (Add-CIPPBpSecuritySuggestion), for example your support mailbox.
         if ($null -eq $Value -and $Q.suggestPerson.userPrincipalName) {
-            $Value = @{ displayName = [string]$Q.suggestPerson.displayName; userPrincipalName = [string]$Q.suggestPerson.userPrincipalName }
+            $Person = @{ displayName = [string]$Q.suggestPerson.displayName; userPrincipalName = [string]$Q.suggestPerson.userPrincipalName }
+            $Value = if ($Q.type -eq 'people') { , @($Person) } else { $Person }
         }
         if ($null -eq $Value -and $Q.default) { $Value = @($Q.default) }
         if ($null -ne $Value) { $Answers[[string]$Q.id] = $Value }

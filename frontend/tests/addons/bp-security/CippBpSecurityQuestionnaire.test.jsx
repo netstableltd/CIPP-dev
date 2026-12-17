@@ -68,7 +68,7 @@ const snapshot = {
 
 const complete = {
   'contacts.approver': { displayName: 'Alice Admin', userPrincipalName: 'alice@contoso.example' },
-  'contacts.staffContact': { displayName: 'Example IT support', userPrincipalName: '' },
+  'contacts.staffContact': [{ displayName: 'Example IT support', userPrincipalName: '' }],
   'people.accounts': {
     'alice@contoso.example': 'person',
     'bob@contoso.example': 'person',
@@ -238,5 +238,29 @@ describe('CippBpSecurityQuestionnaire', () => {
     expect(screen.getByLabelText(/Mostly company computers, some personal/)).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
     expect(mutate.mock.calls[0][0].data).toEqual({ tenantFilter: 'contoso.example', Action: 'Reopen' })
+  })
+})
+
+describe('the suggested staff contact', () => {
+  const support = { displayName: 'Example IT support', userPrincipalName: 'support@partner.example' }
+  const qs = {
+    sections: [
+      { id: 'contacts', questions: [{ id: 'contacts.staffContact', type: 'people', suggestPerson: support }] },
+    ],
+  }
+  const bob = { displayName: 'Bob Staff', userPrincipalName: 'bob@contoso.example' }
+  const snap = { users: [bob] }
+
+  it('is a tick box next to the people picked', () => {
+    const form = toForm(qs, { 'contacts.staffContact': [support, bob] }, snap)
+    expect(form.q0.suggested).toBe(true)
+    expect(form.q0.people.map((o) => o.value)).toEqual(['bob@contoso.example'])
+    expect(fromForm(qs, form, snap)['contacts.staffContact']).toEqual([support, bob])
+  })
+
+  it('can be unticked, leaving only people in the business', () => {
+    const form = toForm(qs, { 'contacts.staffContact': [support, bob] }, snap)
+    expect(fromForm(qs, { q0: { ...form.q0, suggested: false } }, snap)['contacts.staffContact']).toEqual([bob])
+    expect(fromForm(qs, { q0: { suggested: false, people: [] } }, snap)['contacts.staffContact']).toBeUndefined()
   })
 })
