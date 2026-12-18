@@ -14,6 +14,10 @@ What the baseline contains, and why: [The baseline](baseline.md).
 The page has seven tabs, left to right in the order you use them (0.9.0): **Set-up**, **Discovery**, **Customer
 portal**, **Questionnaire**, **Plan**, **Rollout** and **History**. It opens on **Discovery**.
 
+## What's new in 0.9.1
+
+* The **Plan** and **Rollout** tabs load again each time you open them, so they no longer show warnings that were already sorted (answers signed off, templates loaded).
+
 ## What's new in 0.9.0
 
 * **Set-up**: type the customer portal's address and press **Fill in from the portal**: the portal publishes its two
