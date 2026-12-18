@@ -129,6 +129,8 @@ export const CippBpSecurityRollout = () => {
     data: { tenantFilter: tenant },
     queryKey,
     waiting: single,
+    // Always reload when the tab opens: sign-off, copying answers in and loading templates all change it.
+    staleTime: 0,
   })
   const action = ApiPostCall({ relatedQueryKeys: [queryKey] })
   const impact = ApiPostCall({})

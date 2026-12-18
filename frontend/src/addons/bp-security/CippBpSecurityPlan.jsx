@@ -220,6 +220,8 @@ export const CippBpSecurityPlan = () => {
     data: { tenantFilter: tenant },
     queryKey: `BpSecurityPlan-${tenant}`,
     waiting: single,
+    // Always reload when the tab opens: sign-off, copying answers in and loading templates all change it.
+    staleTime: 0,
   })
   const data = plan.data
 
