@@ -1,7 +1,7 @@
 {
   "_comment": "Business Premium security questionnaire. A people question's suggest names an add-on setting (an email) and a display name: it is a tick box, ticked to start with, above the picker for everyone else. The portal form and the CIPP review page are both drawn from this file. Each option's 'effects' say what it changes in baseline.json; 'fills' says where a typed or picked answer goes. Effects: ca / intune / standard (deploy true|false, variant, settings), task (a tasks id in baseline.json, raised as an Atera ticket), engagement (a portal setting). Prefill names a snapshot field taken by CIPP; a list question's key names the row fields its answers are stored by. Answers are stored as: single the option value, multi a list of values, person {displayName, userPrincipalName}, people a list of those, peopleWithManager a list of {person, manager}, confirmList {row key: option value}, ipList {choice, ips}, countryList a list of country codes, text and email a string.",
   "schema": 1,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "baselineVersion": "1.0.0",
   "sections": [
     {
@@ -139,7 +139,23 @@
           "help": "A security key is a small USB or NFC device that can't be phished. %BP_BusinessName% can supply them.",
           "options": [
             { "value": "phishingResistant", "label": "Security key or passkey", "recommended": true, "means": "Admins need a security key or a passkey in Microsoft Authenticator.", "effects": [{ "ca": "ca02-admin-strong-mfa" }, { "standard": "EnableFIDO2", "deploy": true }] },
-            { "value": "authenticator", "label": "Microsoft Authenticator approval", "means": "Admins approve sign-ins on their phone like everyone else.", "effects": [{ "ca": "ca02-admin-strong-mfa", "variant": "authenticator" }] }
+            { "value": "authenticator", "label": "Microsoft Authenticator approval", "means": "Admins approve sign-ins on their phone like everyone else.", "effects": [{ "ca": "ca02-admin-strong-mfa", "variant": "authenticator" }] },
+            { "value": "mixed", "label": "Some with a security key or passkey, some with Microsoft Authenticator", "means": "You pick for each admin on the next question. Admins on a security key or passkey get the strongest check; the others approve sign-ins on their phone.", "effects": [{ "ca": "ca02-admin-strong-mfa" }, { "ca": "ca10-admin-authenticator" }, { "standard": "EnableFIDO2", "deploy": true }] }
+          ],
+          "required": true
+        },
+        {
+          "id": "admins.methodEach",
+          "type": "confirmList",
+          "text": "How should each admin prove who they are?",
+          "help": "Only matters for admins who keep their admin rights. A security key or passkey is safer, because it can't be phished.",
+          "showIf": { "question": "admins.method", "in": ["mixed"] },
+          "prefill": "snapshot.admins",
+          "key": ["userPrincipalName"],
+          "columns": ["displayName", "userPrincipalName", "roles"],
+          "options": [
+            { "value": "phishingResistant", "label": "Security key or passkey", "recommended": true },
+            { "value": "authenticator", "label": "Microsoft Authenticator approval", "means": "This admin approves sign-ins on their phone instead." }
           ],
           "required": true
         }

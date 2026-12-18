@@ -367,6 +367,24 @@ Describe 'Business Premium security questionnaire' {
             $P.variables.name | Should -Not -Contain 'BP_OfficeIP'
             ($P.intune | Where-Object id -EQ 'intune-windows-compliance').deploy | Should -BeFalse
         }
+        It 'lets the customer pick the admin sign-in check per admin' {
+            $A = & $script:Complete
+            $A['admins.method'] = 'mixed'
+            $A['admins.methodEach'] = @{ 'alice@contoso.example' = 'authenticator' }
+            $P = & $script:Plan $A
+            (& $script:Ca $P 'ca02-admin-strong-mfa').deploy | Should -BeTrue
+            (& $script:Ca $P 'ca02-admin-strong-mfa').variant | Should -BeNullOrEmpty
+            (& $script:Ca $P 'ca10-admin-authenticator').deploy | Should -BeTrue
+            ($P.groups | Where-Object name -Like '*Admins Authenticator').members.userPrincipalName | Should -Be 'alice@contoso.example'
+            ($P.standards | Where-Object name -EQ 'EnableFIDO2').deploy | Should -BeTrue
+        }
+        It 'only uses CA10 and the Authenticator admins group for mixed admin sign-in' {
+            $A = & $script:Complete
+            $A['admins.methodEach'] = @{ 'alice@contoso.example' = 'authenticator' }
+            $P = & $script:Plan $A
+            (& $script:Ca $P 'ca10-admin-authenticator').deploy | Should -BeFalse
+            @(($P.groups | Where-Object name -Like '*Admins Authenticator').members).Count | Should -Be 0
+        }
         It 'fills named locations, variables and settings that name a variable' {
             $P = & $script:Plan (& $script:Complete)
             ($P.namedLocations | Where-Object type -EQ 'ip').values | Should -Be @('203.0.113.10')

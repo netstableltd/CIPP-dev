@@ -1,0 +1,41 @@
+{
+  "displayName": "%BP_ShortName%-BP CA10 MFA for admins on Authenticator",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "users": {
+      "includeUsers": [],
+      "excludeUsers": [],
+      "includeGroups": [
+        "%BP_ShortName%-BP Admins Authenticator"
+      ],
+      "excludeGroups": [
+        "%BP_ShortName%-BP Exclude Break-glass"
+      ],
+      "includeRoles": [],
+      "excludeRoles": []
+    },
+    "applications": {
+      "includeApplications": [
+        "All"
+      ],
+      "excludeApplications": [],
+      "includeUserActions": [],
+      "includeAuthenticationContextClassReferences": []
+    },
+    "clientAppTypes": [
+      "all"
+    ]
+  },
+  "grantControls": {
+    "operator": "OR",
+    "builtInControls": [],
+    "customAuthenticationFactors": [],
+    "termsOfUse": [],
+    "authenticationStrength": {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "displayName": "Multifactor authentication",
+      "policyType": "builtIn"
+    }
+  },
+  "sessionControls": null
+}

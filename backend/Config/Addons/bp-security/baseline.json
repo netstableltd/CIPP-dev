@@ -12,7 +12,8 @@
     { "templateId": "bf9fdeec-1d3a-4f0a-b2de-ff1c35464c82", "name": "%BP_ShortName%-BP Exclude Device compliance", "purpose": "People allowed to use Microsoft 365 on an unmanaged Windows or Mac computer, and %BP_BusinessName%'s setup accounts (used from %BP_BusinessName%'s own computers).", "members": ["answer:devices.unmanagedAllowed", "answer:people.accounts=provider"] },
     { "templateId": "cfe8d7fc-bea8-4ac5-b303-075d3e2119d3", "name": "%BP_ShortName%-BP Exclude App protection", "purpose": "People exempt from app protection on their phone. Should normally be empty.", "members": "none" },
     { "templateId": "72dd308a-e236-448d-98b2-0f96a7c1851b", "name": "%BP_ShortName%-BP Exclude Device code", "purpose": "Accounts for meeting-room or shared devices that sign in with a code.", "members": "answer:apps.deviceCode" },
-    { "templateId": "ed385d22-693e-4ef7-a9e6-c1ecd22a921e", "name": "%BP_ShortName%-BP Pilot", "purpose": "The people who get wave 2 a few days before everyone else.", "members": "answer:people.pilot" }
+    { "templateId": "ed385d22-693e-4ef7-a9e6-c1ecd22a921e", "name": "%BP_ShortName%-BP Pilot", "purpose": "The people who get wave 2 a few days before everyone else.", "members": "answer:people.pilot" },
+    { "templateId": "d12b3c6b-ae05-4147-aa04-b3af4db7f82f", "name": "%BP_ShortName%-BP Admins Authenticator", "purpose": "Admins who approve sign-ins with Microsoft Authenticator instead of a security key or passkey (picked per admin). CA02 leaves them out and CA10 asks them for Authenticator approval.", "members": "answer:admins.methodEach=authenticator" }
   ],
   "namedLocations": [
     { "templateId": "d4b73304-e8db-42cc-a479-5e01e9ba7c59", "name": "%BP_ShortName%-BP Allowed countries", "type": "country", "fill": "answer:locations.countries", "default": ["GB"] },
@@ -39,7 +40,8 @@
     { "templateId": "52ec09ce-f0d0-4ec2-910a-978b81df00b7", "id": "ca06-mobile-app-protection", "default": false, "enforceWave": 3 },
     { "templateId": "b5cd3d7a-6182-4588-afdc-5978736883cc", "id": "ca07-unmanaged-session", "default": true, "enforceWave": 3 },
     { "templateId": "d2ca812b-8b0b-41a7-9b92-4d7558caa2de", "id": "ca08-secure-registration", "default": true, "enforceWave": 2, "variants": { "noOffice": { "conditions.locations": null } } },
-    { "templateId": "bfeb06ed-3469-4bbf-8a97-be92ff43301b", "id": "ca09-block-device-code", "default": true, "enforceWave": 1 }
+    { "templateId": "bfeb06ed-3469-4bbf-8a97-be92ff43301b", "id": "ca09-block-device-code", "default": true, "enforceWave": 1 },
+    { "templateId": "dc63c394-4583-4845-9e79-f95e062c0ecf", "id": "ca10-admin-authenticator", "default": false, "enforceWave": 1 }
   ],
   "enforceWaves": [
     { "wave": 1, "who": "Admins and policies that rarely affect anyone (legacy sign-in, device code)", "watchDays": 1 },
@@ -125,9 +127,9 @@
     "supportMailbox": { "label": "Your support mailbox", "type": "email", "required": true, "help": "Staff phishing reports go here when a customer picks you instead of an internal address." },
     "leadTechnician": { "label": "Lead technician (email)", "type": "email", "required": false, "help": "Gets the tickets for reviewing answers, the pilot and switching policies on. Blank leaves them unassigned." },
     "technician": { "label": "Technician (email)", "type": "email", "required": false, "help": "Gets the routine tickets: security keys, the staff email, device enrolment. Blank leaves them unassigned." },
-    "portalUrl": { "label": "Customer portal address", "type": "url", "required": false, "help": "Where customers answer the questionnaire themselves, for example https://questions.example.com. Blank: questionnaires are filled in with the customer on a call only." },
-    "portalSignInAppId": { "label": "Customer portal sign-in app (client ID)", "type": "guid", "required": false, "help": "The portal's multi-tenant sign-in app. Inviting a customer gives it admin consent in their tenant for sign-in only (name and email), so their staff never see a consent prompt." },
-    "portalApiAppId": { "label": "Customer portal API app (client ID)", "type": "guid", "required": false, "help": "The portal's API app in your own tenant. This CIPP's managed identity needs its Engagements.Manage role." }
+    "portalUrl": { "label": "Customer portal address", "type": "url", "required": false, "help": "The web address of your customer portal, where customers answer the questionnaire themselves (for example https://questions.example.com). Type it, then press Fill in from the portal to get the two IDs below. Leave all three blank to fill in questionnaires with the customer on a call only." },
+    "portalSignInAppId": { "label": "Customer portal sign-in app (client ID)", "type": "guid", "required": false, "help": "Filled in from the portal. It is the app customers sign in to the portal with (Entra admin center > App registrations, the portal's multi-tenant app, Application (client) ID). Inviting a customer approves it in their tenant for sign-in only (name and email), so their staff never see an approval prompt." },
+    "portalApiAppId": { "label": "Customer portal API app (client ID)", "type": "guid", "required": false, "help": "Filled in from the portal. It is the app CIPP uses to create and read questionnaires on the portal (Entra admin center > App registrations, the portal's API app in your own tenant). This CIPP's managed identity needs its Engagements.Manage role." }
   },
   "tickets": {
     "_comment": "Each task becomes one ticket on the customer mapped to the tenant, raised when its stage starts, so the queue only holds work that can be done now. First ticket system: Atera (Integrations > Atera); others to follow. The technician is picked per ticket in CIPP before raising; 'assign' is the default. Ticket status is read back to show progress in CIPP and the portal. The Atera ticket-create fields are to be confirmed with one test ticket: the API reference is incomplete.",

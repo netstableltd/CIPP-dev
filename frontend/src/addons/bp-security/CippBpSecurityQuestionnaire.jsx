@@ -13,6 +13,7 @@ import {
   MenuItem,
   Skeleton,
   Stack,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -28,6 +29,7 @@ import { CippFormComponent } from '../../components/CippComponents/CippFormCompo
 import { useSettings } from '../../hooks/use-settings'
 import countryList from '../../data/countryList'
 import { when } from './CippBpSecurityDiscovery'
+import { useOpenTab } from './CippBpSecurityTabs'
 
 const columnLabel = {
   displayName: 'Name',
@@ -135,6 +137,21 @@ export const flagsFor = (data) => {
   )
   return flags
 }
+
+/** How often the live view asks the portal for the customer's latest answers. */
+export const LIVE_EVERY_MS = 10000
+
+/** The questionnaire as the customer has it on the portal right now, for the read-only live view. */
+export const liveData = (data, engagement) => ({
+  ...data,
+  Answers: engagement?.answers ?? {},
+  Status: engagement?.answersStatus === 'signedOff' ? 'signedOff' : 'draft',
+  Problems: engagement?.problems ?? [],
+  Basis: null,
+  Prefilled: false,
+  SnapshotChanged: false,
+  Live: engagement,
+})
 
 /** Where the answers came from, in a sentence. */
 export const basisText = (b) =>
@@ -654,7 +671,9 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
   const answers = useMemo(() => fromForm(questions, values, snapshot), [questions, values, snapshot])
   const save = ApiPostCall({ relatedQueryKeys: [queryKey, `BpSecurityPlan-${tenant}`] })
   const [agreed, setAgreed] = useState(false)
+  const live = data.Live
   const signedOff = data.Status === 'signedOff'
+  const locked = signedOff || !!live
   const approver = answers[questions.signOff?.by]
   const flags = useMemo(() => flagsFor(data), [data])
   const shown = (q) => questionShown(q, questions, answers)
@@ -684,7 +703,16 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
 
   return (
     <Stack spacing={3}>
-      {signedOff ? (
+      {live ? (
+        <Alert severity="info">
+          Showing the customer&apos;s answers on the portal as they type (checked every {LIVE_EVERY_MS / 1000}{' '}
+          seconds).{' '}
+          {live.savedAt ? `Last saved ${when(live.savedAt)} by ${live.savedBy}.` : 'Nothing saved by the customer yet.'}
+          {signedOff ? ' The approver has signed them off.' : ''} You can&apos;t change answers here: the customer
+          changes them on the portal. Turn this off and copy the answers into CIPP on the Customer portal tab to work
+          on them in CIPP.
+        </Alert>
+      ) : signedOff ? (
         <Alert
           severity="success"
           action={
@@ -736,7 +764,7 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
                   formControl={formControl}
                   snapshot={snapshot}
                   answers={answers}
-                  disabled={signedOff}
+                  disabled={locked}
                 />
               </Flagged>
             ))}
@@ -744,7 +772,19 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
       ))}
 
       <Divider />
-      {!signedOff && (
+      {live && !signedOff && (data.Problems ?? []).length > 0 && (
+        <Alert severity="warning">
+          <strong>Still to answer on the portal:</strong>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            {data.Problems.map((p, i) => (
+              <li key={i}>
+                {p.section}: {p.asked} {p.text}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+      {!locked && (
         <Stack spacing={2}>
           {(data.Problems ?? []).length > 0 ? (
             <Alert severity="warning">
@@ -808,6 +848,19 @@ export const CippBpSecurityQuestionnaire = () => {
     queryKey,
     waiting: single,
   })
+  const [following, setFollowing] = useState(false)
+  const openTab = useOpenTab()
+  // Same query as the Customer portal tab, so both show the same engagement.
+  const portal = ApiGetCall({
+    url: '/api/ListBpSecurityPortal',
+    data: { tenantFilter: tenant },
+    queryKey: `BpSecurityPortal-${tenant}`,
+    waiting: single,
+    refetchInterval: following ? LIVE_EVERY_MS : false,
+  })
+  const engagement = portal.data?.Engagement
+  const canFollow = !!engagement && engagement.status !== 'closed' && portal.data?.Invite?.status !== 'closed'
+  const live = following && canFollow
   const snapshot = discovery.data?.Snapshot
 
   return (
@@ -826,14 +879,43 @@ export const CippBpSecurityQuestionnaire = () => {
             Run discovery for this tenant first: the questions are about what it finds.
           </Alert>
         ) : (
-          <Form
-            key={`${questionnaire.dataUpdatedAt}-${snapshot.takenAt}`}
-            data={questionnaire.data}
-            snapshot={snapshot}
-            tenant={tenant}
-            queryKey={queryKey}
-            onSaved={() => questionnaire.refetch()}
-          />
+          <Stack spacing={2}>
+            {canFollow && (
+              <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+                <FormControlLabel
+                  control={<Switch checked={following} onChange={(e) => setFollowing(e.target.checked)} />}
+                  label="Follow the customer's answers on the portal live"
+                />
+                {!live && (
+                  <Typography variant="body2" color="text.secondary">
+                    Shows what the customer is filling in on the portal, so you can go through it with them on a
+                    call. To work on the answers in CIPP, copy them in on the{' '}
+                    <Button size="small" onClick={() => openTab('Customer portal')}>
+                      Customer portal tab
+                    </Button>
+                  </Typography>
+                )}
+              </Stack>
+            )}
+            {live ? (
+              <Form
+                key={`live-${engagement.revision}-${engagement.savedAt}-${snapshot.takenAt}`}
+                data={liveData(questionnaire.data, engagement)}
+                snapshot={snapshot}
+                tenant={tenant}
+                queryKey={queryKey}
+              />
+            ) : (
+              <Form
+                key={`${questionnaire.dataUpdatedAt}-${snapshot.takenAt}`}
+                data={questionnaire.data}
+                snapshot={snapshot}
+                tenant={tenant}
+                queryKey={queryKey}
+                onSaved={() => questionnaire.refetch()}
+              />
+            )}
+          </Stack>
         )}
       </CardContent>
     </Card>

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import {
   Alert,
   Button,
@@ -108,6 +108,13 @@ export const saveRequest = (variables, values) => ({
     })),
 })
 
+/** Puts the app IDs the portal gave into the form (only the ones it gave), ready to save. */
+export const fillPortalIds = (formControl, reply) => {
+  for (const name of ['portalSignInAppId', 'portalApiAppId']) {
+    if (reply?.[name]) formControl.setValue(`settings.${name}`, reply[name], { shouldDirty: true, shouldValidate: true })
+  }
+}
+
 const Settings = ({ variables, definitions, saved }) => {
   const formControl = useForm({
     mode: 'onChange',
@@ -121,6 +128,7 @@ const Settings = ({ variables, definitions, saved }) => {
     },
   })
   const save = ApiPostCall({ relatedQueryKeys: ['BpSecuritySetup'] })
+  const portal = ApiPostCall({})
   return (
     <Card>
       <CardHeader title="Settings" />
@@ -148,15 +156,36 @@ const Settings = ({ variables, definitions, saved }) => {
             Kept in this CIPP only.
           </Typography>
           {Object.entries(definitions).map(([name, def]) => (
-            <CippFormComponent
-              key={name}
-              type="textField"
-              name={`settings.${name}`}
-              label={def.label}
-              helperText={def.help}
-              validators={settingRules(def)}
-              formControl={formControl}
-            />
+            <Fragment key={name}>
+              <CippFormComponent
+                type="textField"
+                name={`settings.${name}`}
+                label={def.label}
+                helperText={def.help}
+                validators={settingRules(def)}
+                formControl={formControl}
+              />
+              {name === 'portalUrl' && (
+                <Stack direction="row" spacing={2} alignItems="center">
+                  <Button
+                    variant="outlined"
+                    disabled={portal.isPending}
+                    onClick={() =>
+                      portal.mutate(
+                        {
+                          url: '/api/ExecBpSecuritySetup',
+                          data: { Action: 'PortalInfo', Url: formControl.getValues('settings.portalUrl') },
+                        },
+                        { onSuccess: (response) => fillPortalIds(formControl, response?.data) }
+                      )
+                    }
+                  >
+                    {portal.isPending ? 'Asking the portal…' : 'Fill in from the portal'}
+                  </Button>
+                  <CippApiResults apiObject={portal} />
+                </Stack>
+              )}
+            </Fragment>
           ))}
           <Stack direction="row">
             <Button
@@ -253,9 +282,7 @@ export const CippBpSecuritySetup = () => {
     <Stack spacing={3}>
       <Typography variant="body1">
         Business Premium security baseline {Versions?.Baseline}, questionnaire{' '}
-        {Versions?.Questions}. Discovery, the questionnaire and the plan preview are ready;
-        applying the plan comes next. The settings and templates below get CIPP
-        ready.
+        {Versions?.Questions}. The settings and templates below get CIPP ready.
       </Typography>
       {saved?.Missing?.length > 0 && (
         <Alert severity="warning">

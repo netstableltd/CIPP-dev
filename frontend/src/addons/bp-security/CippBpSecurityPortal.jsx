@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Alert,
+  Autocomplete,
   Button,
   Card,
   CardContent,
@@ -55,19 +56,67 @@ export const contactsFor = (approver, contributorText, known = []) => {
   ]
 }
 
-const ContactsForm = ({ approver, known, initial, button, onSend, busy }) => {
+/** The people to pick the approver from: everyone discovery found, plus the current pick if it isn't among them. */
+export const approverOptions = (people = [], current) => {
+  const list = people.filter((p) => p?.userPrincipalName)
+  const upn = String(current?.userPrincipalName ?? '').toLowerCase()
+  return upn && !list.some((p) => String(p.userPrincipalName).toLowerCase() === upn) ? [current, ...list] : list
+}
+
+/**
+ * The person the customer's answers name as approver, when that isn't the approver on the contact list. Only the
+ * approver contact can sign off, and only if the answers name them, so this blocks sign-off until one changes.
+ */
+export const approverMismatch = (engagement) => {
+  const named = engagement?.namedApprover
+  const upn = String(named?.userPrincipalName ?? '').toLowerCase()
+  if (!upn) return null
+  const contact = (engagement.contacts ?? []).find((c) => c.role === 'approver')
+  return String(contact?.email ?? '').toLowerCase() === upn ? null : named
+}
+
+/** The contact list with this person as the approver; the old approver stays on as someone who can answer. */
+export const withApprover = (contacts = [], person) => {
+  const upn = String(person.userPrincipalName).toLowerCase()
+  return [
+    { email: upn, displayName: person.displayName || upn, role: 'approver' },
+    ...contacts
+      .filter((c) => String(c.email).toLowerCase() !== upn)
+      .map((c) => ({ email: c.email, displayName: c.displayName, role: 'contributor' })),
+  ]
+}
+
+const personLabel = (p) =>
+  typeof p === 'string' ? p : p?.userPrincipalName ? `${p.displayName || p.userPrincipalName} (${p.userPrincipalName})` : ''
+
+const ContactsForm = ({ approver: start, people, known, initial, button, onSend, busy }) => {
   const [text, setText] = useState(initial)
+  const [approver, setApprover] = useState(start?.userPrincipalName ? start : null)
   const { bad } = parseEmails(text)
   return (
     <Stack spacing={2}>
-      <Typography variant="body2">
-        <strong>Approver:</strong>{' '}
-        {approver?.userPrincipalName
-          ? `${approver.displayName} (${approver.userPrincipalName})`
-          : 'none yet'}
-        . They sign off the answers. To change them, change &quot;Who can approve these changes?&quot; in
-        the questionnaire.
-      </Typography>
+      <Autocomplete
+        options={approverOptions(people, approver)}
+        value={approver}
+        freeSolo
+        getOptionLabel={personLabel}
+        isOptionEqualToValue={(a, b) =>
+          String(a?.userPrincipalName).toLowerCase() === String(b?.userPrincipalName).toLowerCase()
+        }
+        onChange={(e, v) => {
+          if (typeof v === 'string') {
+            const email = v.trim().toLowerCase()
+            setApprover(emailPattern.test(email) ? { displayName: email, userPrincipalName: email } : null)
+          } else setApprover(v)
+        }}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            label="Approver"
+            helperText="Signs off the answers. Only this person can sign off on the portal, and the answers name them as the approver."
+          />
+        )}
+      />
       <TextField
         label="Others who can answer (one email per line)"
         helperText={
@@ -110,13 +159,9 @@ const Invite = ({ data, tenant, run, action }) => {
         Inviting adds the portal&apos;s sign-in app to {tenant} and gives it admin consent for sign-in only
         (name and email), so staff aren&apos;t asked to approve it. Nothing else in the tenant changes.
       </Alert>
-      {!approver?.userPrincipalName && (
-        <Alert severity="warning">
-          Pick the approver in the questionnaire first (&quot;Who can approve these changes?&quot;).
-        </Alert>
-      )}
       <ContactsForm
         approver={approver}
+        people={data.People ?? []}
         known={helpers}
         initial={helpers.map((h) => h.userPrincipalName).join('\n')}
         button="Invite"
@@ -134,6 +179,8 @@ const Engagement = ({ data, run, action }) => {
   const openTab = useOpenTab()
   const signed = e.answersStatus === 'signedOff'
   const contributors = (e.contacts ?? []).filter((c) => c.role !== 'approver')
+  const approverContact = (e.contacts ?? []).find((c) => c.role === 'approver')
+  const mismatch = approverMismatch(e)
   return (
     <Stack spacing={2}>
       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
@@ -158,6 +205,25 @@ const Engagement = ({ data, run, action }) => {
           ? ` ${e.problems.length} ${e.problems.length === 1 ? 'thing still needs' : 'things still need'} answering.`
           : ''}
       </Typography>
+      {mismatch && !signed && (
+        <Alert
+          severity="warning"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              disabled={action.isPending}
+              onClick={() => run('Contacts', { Contacts: withApprover(e.contacts, mismatch) })}
+            >
+              Make them the approver
+            </Button>
+          }
+        >
+          The customer&apos;s answers name {mismatch.displayName} ({mismatch.userPrincipalName}) as the approver, but
+          the approver on the portal is {approverContact?.displayName ?? 'someone else'}. Nobody can sign off until
+          they match: make {mismatch.displayName} the approver, or ask the customer to change that answer.
+        </Alert>
+      )}
       {signed && data.CippStatus !== 'signedOff' && (
         <Alert severity="success">The approver signed off. Copy the answers into CIPP to see the plan.</Alert>
       )}
@@ -203,7 +269,7 @@ const Engagement = ({ data, run, action }) => {
           </Button>
         )}
         <Button variant="outlined" disabled={action.isPending} onClick={() => setEditing(!editing)}>
-          Change contacts
+          Change approver or contacts
         </Button>
         {(signed || e.status === 'closed') && (
           <Button variant="outlined" disabled={action.isPending} onClick={() => run('Reopen')}>
@@ -218,7 +284,8 @@ const Engagement = ({ data, run, action }) => {
       </Stack>
       {editing && (
         <ContactsForm
-          approver={data.Suggested?.approver}
+          approver={(e.contacts ?? []).filter((c) => c.role === 'approver').map((c) => ({ displayName: c.displayName, userPrincipalName: c.email }))[0] ?? data.Suggested?.approver}
+          people={data.People ?? []}
           known={[...(data.Suggested?.helpers ?? []), ...(e.contacts ?? []).map((c) => ({ userPrincipalName: c.email, displayName: c.displayName }))]}
           initial={contributors.map((c) => c.email).join('\n')}
           button="Save contacts"

@@ -9,6 +9,7 @@ import {
   devicesFound,
   flagsFor,
   fromForm,
+  liveData,
   optionPerson,
   questionShown,
   rowsFor,
@@ -166,9 +167,19 @@ describe('bp-security questionnaire helpers', () => {
   })
 })
 
+describe('the live view', () => {
+  it('shows the portal\'s answers and what is missing there, not CIPP\'s', () => {
+    const d = liveData({ Questions: {}, Answers: { a: 1 }, Status: 'draft', Basis: { label: 'x' } }, { answers: { a: 2 }, answersStatus: 'signedOff', problems: [] })
+    expect(d.Answers).toEqual({ a: 2 })
+    expect(d.Status).toBe('signedOff')
+    expect(d.Basis).toBeNull()
+    expect(d.Live).toBeTruthy()
+  })
+})
+
 describe('CippBpSecurityQuestionnaire', () => {
   const mutate = vi.fn()
-  const setup = ({ tenant = 'contoso.example', saved = snapshot, data = {} } = {}) => {
+  const setup = ({ tenant = 'contoso.example', saved = snapshot, data = {}, portal } = {}) => {
     useSettings.mockReturnValue({ currentTenant: tenant })
     const discovery = { isLoading: false, isError: false, data: { Snapshot: saved } }
     const other = { isLoading: false, isError: false, isSuccess: false, data: undefined }
@@ -192,7 +203,9 @@ describe('CippBpSecurityQuestionnaire', () => {
         ? discovery
         : opts?.url === '/api/ListBpSecurityQuestionnaire'
           ? questionnaire
-          : other
+          : opts?.url === '/api/ListBpSecurityPortal' && portal
+            ? { isLoading: false, isError: false, data: portal }
+            : other
     )
     ApiPostCall.mockReturnValue({ mutate, isPending: false })
     renderWithProviders(<CippBpSecurityQuestionnaire />)
@@ -283,6 +296,32 @@ describe('CippBpSecurityQuestionnaire', () => {
     expect(box).not.toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Save answers' }))
     expect(mutate.mock.calls[0][0].data.Answers['contacts.staffContact']).toBeUndefined()
+  })
+
+  it('follows the customer\'s answers on the portal live, read-only', () => {
+    const engagement = {
+      status: 'open',
+      answersStatus: 'draft',
+      revision: 3,
+      savedAt: '2026-12-18T14:53:00Z',
+      savedBy: 'Bob Staff',
+      answers: { 'devices.laptops': 'personal' },
+      problems: [{ question: 'people.pilot', section: 'Your people', asked: 'Who?', text: 'Needs an answer.' }],
+    }
+    setup({ portal: { Engagement: engagement, Invite: { status: 'open' } } })
+    expect(screen.getByLabelText(/Mostly company computers, some personal/)).not.toBeDisabled()
+    fireEvent.click(screen.getByRole('switch'))
+    expect(screen.getByText(/Showing the customer's answers on the portal as they type/)).toBeInTheDocument()
+    expect(screen.getByText(/Still to answer on the portal/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save answers' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/Mostly company computers, some personal/)).toBeDisabled()
+    const call = ApiGetCall.mock.calls.findLast(([o]) => o.url === '/api/ListBpSecurityPortal')
+    expect(call[0].refetchInterval).toBe(10000)
+  })
+
+  it('has nothing to follow without an open portal invitation', () => {
+    setup()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
   })
 
   it('locks signed-off answers and offers to reopen them', () => {
