@@ -20,6 +20,7 @@ function Invoke-ListBpSecurityHistory {
         $Saved = Get-CIPPBpSecurityAnswers -TenantFilter $Domain
         $Link = Get-CIPPBpSecurityPortalLink -Domain $Domain
         $Rounds = @(Get-CIPPBpSecurityRounds -Domain $Domain)
+        $Kept = $Rounds.Count -gt 0
 
         # Answers signed off before rounds were kept: show them as the first round, without the questions they answered.
         if (-not $Rounds.Count -and $Saved.status -eq 'signedOff') {
@@ -40,7 +41,8 @@ function Invoke-ListBpSecurityHistory {
                 $Body.NeedsNewRound = [string]$Last.questionsVersion -ne [string]$Config.Questions.version
             }
         }
-        $Body.Rounds = @($Rounds | Sort-Object round -Descending | Select-Object round, signedOffAt, questionsVersion, savedBy, approver, recordedBy, how)
+        # A round from before rounds were kept has no answers of its own to load.
+        $Body.Rounds = @($Rounds | Sort-Object round -Descending | Select-Object round, signedOffAt, questionsVersion, savedBy, approver, recordedBy, how, @{ Name = 'canLoad'; Expression = { $Kept } })
         $Body.Current = [ordered]@{
             status           = $(if ($Saved) { $Saved.status } else { 'new' })
             savedAt          = $Saved.savedAt

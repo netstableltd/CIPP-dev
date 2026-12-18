@@ -494,11 +494,38 @@ Describe 'Business Premium security questionnaire' {
             $null = & $script:SignOff
             (& $script:History).Rounds.round | Should -Be @(2, 1)
         }
+        It 'loads an earlier round into the questionnaire and marks what is new or changed since' {
+            $null = & $script:SignOff
+            $Row = $script:Rows | Where-Object Table -EQ 'BpSecurityRounds' | Select-Object -First 1
+            $Fp = $Row.Fingerprint | ConvertFrom-Json -AsHashtable
+            $Fp.Remove('timing.day')
+            $Fp['timing.comms'].hash = 'changed'
+            $Row.Fingerprint = $Fp | ConvertTo-Json -Depth 5 -Compress
+            (& $script:History).Rounds[0].canLoad | Should -BeTrue
+            $Load = { param($Body) Invoke-ExecBpSecurityHistory -Request (& $script:Request (@{ tenantFilter = 'contoso.example'; Action = 'Load' } + $Body)) }
+            (& $Load @{ Round = 1 }).StatusCode | Should -Be 400
+            (& $Load @{ Round = 9; Confirm = $true }).StatusCode | Should -Be 400
+            $R = & $Load @{ Round = 1; Confirm = $true }
+            $R.StatusCode | Should -Be 200
+            $R.Body.Results | Should -Match '^Loaded the answers from round 1'
+            $L = (Invoke-ListBpSecurityQuestionnaire -Request (& $script:Request $null @{ tenantFilter = 'contoso.example' })).Body
+            $L.Status | Should -Be 'draft'
+            $L.Answers['timing.day'] | Should -Be 'tue'
+            $L.Basis.source | Should -Be 'round'
+            $L.Basis.label | Should -Be 'round 1'
+            $L.Basis.by | Should -Be 'Alice Admin'
+            $L.Basis.changes.added.id | Should -Be 'timing.day'
+            $L.Basis.changes.changed.id | Should -Be 'timing.comms'
+            # Saving on the Questionnaire tab keeps where the answers came from.
+            $null = Invoke-ExecBpSecurityQuestionnaire -Request (& $script:Request @{ tenantFilter = 'contoso.example'; Action = 'Save'; Answers = (& $script:AsSent (& $script:Complete)) })
+            (Get-CIPPBpSecurityAnswers -TenantFilter 'contoso.example').basis.label | Should -Be 'round 1'
+        }
         It 'shows answers signed off before rounds were kept as round 1' {
             $null = & $script:SignOff
             foreach ($Row in @($script:Rows | Where-Object Table -EQ 'BpSecurityRounds')) { $null = $script:Rows.Remove($Row) }
             $H = & $script:History
             $H.Rounds.Count | Should -Be 1
+            $H.Rounds[0].canLoad | Should -BeFalse
             $H.NeedsNewRound | Should -BeFalse
         }
     }

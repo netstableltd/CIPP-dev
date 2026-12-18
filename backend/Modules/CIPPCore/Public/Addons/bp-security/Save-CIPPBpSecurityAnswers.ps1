@@ -20,10 +20,19 @@ function Save-CIPPBpSecurityAnswers {
         [string]$SnapshotTakenAt,
         $SignOff,
         # Signed off: the questions answered, kept with the round (Add-CIPPBpSecurityRound).
-        $Questions
+        $Questions,
+        # Where these answers came from (the customer portal, or an earlier round): source, label, at, by,
+        # questionsVersion and the fingerprint of the questions they answered. Left out, the last one is kept.
+        $Basis
     )
 
     $Table = Get-CIPPTable -TableName 'BpSecurityAnswers'
+    if ($null -eq $Basis) {
+        $Safe = $Domain -replace "'", "''"
+        $Basis = (Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$Safe' and RowKey eq 'current'" | Select-Object -First 1).Basis
+    } elseif ($Basis -isnot [string]) {
+        $Basis = [string](ConvertTo-Json -InputObject $Basis -Depth 10 -Compress)
+    }
     $Entity = @{
         PartitionKey     = $Domain
         RowKey           = 'current'
@@ -34,6 +43,7 @@ function Save-CIPPBpSecurityAnswers {
         QuestionsVersion = [string]$QuestionsVersion
         SnapshotTakenAt  = [string]$SnapshotTakenAt
         SignOff          = $(if ($SignOff) { [string](ConvertTo-Json -InputObject $SignOff -Depth 10 -Compress) } else { '' })
+        Basis            = [string]$Basis
     }
     Add-CIPPAzDataTableEntity @Table -Entity $Entity -Force
     # Each sign-off is kept as a round, so the History tab can show which version was answered when.

@@ -1,9 +1,14 @@
+import { useState } from 'react'
 import {
   Alert,
   Button,
   Card,
   CardContent,
   CardHeader,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Skeleton,
   Stack,
@@ -18,6 +23,7 @@ import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
 import { CippApiResults } from '../../components/CippComponents/CippApiResults'
 import { useSettings } from '../../hooks/use-settings'
 import { when } from './CippBpSecurityDiscovery'
+import { useOpenTab } from './CippBpSecurityTabs'
 
 /** How a round was signed off, in words. */
 export const howSigned = (round) =>
@@ -72,8 +78,17 @@ export const CippBpSecurityHistory = () => {
       `BpSecurityPlan-${tenant}`,
     ],
   })
+  const openTab = useOpenTab()
+  const [loading, setLoading] = useState(null)
   const d = history.data
   const rounds = d?.Rounds ?? []
+  const load = (round) => {
+    setLoading(null)
+    start.mutate(
+      { url: '/api/ExecBpSecurityHistory', data: { tenantFilter: tenant, Action: 'Load', Round: round, Confirm: true } },
+      { onSuccess: () => openTab('Questionnaire') }
+    )
+  }
   const last = rounds[0]
   const c = d?.Current
   const canStart = c?.status === 'signedOff' || c?.portal === 'open'
@@ -156,6 +171,7 @@ export const CippBpSecurityHistory = () => {
                     <TableCell>Questionnaire version</TableCell>
                     <TableCell>Approver</TableCell>
                     <TableCell>How</TableCell>
+                    <TableCell />
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -169,6 +185,13 @@ export const CippBpSecurityHistory = () => {
                         {r.approver?.userPrincipalName ? ` (${r.approver.userPrincipalName})` : ''}
                       </TableCell>
                       <TableCell>{howSigned(r)}</TableCell>
+                      <TableCell>
+                        {r.canLoad && (
+                          <Button size="small" disabled={start.isPending} onClick={() => setLoading(r)}>
+                            Load into questionnaire
+                          </Button>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -176,6 +199,32 @@ export const CippBpSecurityHistory = () => {
             )}
           </Stack>
         )}
+        <Dialog open={!!loading} onClose={() => setLoading(null)} maxWidth="sm" fullWidth>
+          <DialogTitle>Load round {loading?.round} into the questionnaire?</DialogTitle>
+          <DialogContent>
+            <Stack spacing={1}>
+              <Typography variant="body2">
+                The answers signed off on {when(loading?.signedOffAt)} (version {loading?.questionsVersion || 'unknown'})
+                replace the answers on the Questionnaire tab, as a draft.
+                {c?.status === 'signedOff'
+                  ? ' The answers signed off now stay in the history as their own round.'
+                  : c?.status === 'draft'
+                    ? ' The draft there now is lost.'
+                    : ''}
+              </Typography>
+              <Typography variant="body2">
+                Questions that are new or asked differently since round {loading?.round} are marked, so you can go
+                through them with the customer. Nothing changes in the customer&apos;s tenant or the portal.
+              </Typography>
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setLoading(null)}>Cancel</Button>
+            <Button variant="contained" color="warning" onClick={() => load(loading.round)}>
+              Load
+            </Button>
+          </DialogActions>
+        </Dialog>
       </CardContent>
     </Card>
   )

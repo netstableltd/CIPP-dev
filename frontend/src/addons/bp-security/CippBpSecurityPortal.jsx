@@ -22,6 +22,7 @@ import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
 import { CippApiResults } from '../../components/CippComponents/CippApiResults'
 import { useSettings } from '../../hooks/use-settings'
 import { when } from './CippBpSecurityDiscovery'
+import { useOpenTab } from './CippBpSecurityTabs'
 
 const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -129,6 +130,8 @@ const Invite = ({ data, tenant, run, action }) => {
 const Engagement = ({ data, run, action }) => {
   const e = data.Engagement
   const [editing, setEditing] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const openTab = useOpenTab()
   const signed = e.answersStatus === 'signedOff'
   const contributors = (e.contacts ?? []).filter((c) => c.role !== 'approver')
   return (
@@ -179,9 +182,21 @@ const Engagement = ({ data, run, action }) => {
         </TableBody>
       </Table>
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        <Button variant="contained" disabled={action.isPending} onClick={() => run('Fetch')}>
+        <Button
+          variant="contained"
+          disabled={action.isPending}
+          onClick={() => {
+            setCopied(true)
+            run('Fetch')
+          }}
+        >
           Copy answers into CIPP
         </Button>
+        {copied && action.isSuccess && (
+          <Button variant="contained" color="success" onClick={() => openTab('Questionnaire')}>
+            Check them on the Questionnaire tab
+          </Button>
+        )}
         {!signed && (
           <Button variant="outlined" disabled={action.isPending} onClick={() => run('Refresh')}>
             Send latest discovery

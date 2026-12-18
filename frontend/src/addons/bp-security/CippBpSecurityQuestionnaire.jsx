@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Alert,
+  Box,
   Button,
   Card,
   CardContent,
   CardHeader,
   Checkbox,
+  Chip,
   Divider,
   FormControlLabel,
   MenuItem,
@@ -114,6 +116,107 @@ export const safeKey = (upn) => `m_${String(upn ?? '').toLowerCase().replace(/[^
 
 /** An option's label, marking the recommended one. */
 const optionLabel = (o) => `${o.label}${o.recommended ? ' (recommended)' : ''}`
+
+/**
+ * What needs a look on each question, by question id: not answered (as last saved), or new or asked differently
+ * since the answers were given (in the customer portal, or in an earlier round loaded from the History tab).
+ */
+export const flagsFor = (data) => {
+  const flags = {}
+  const add = (id, kind, text) => {
+    if (!id) return
+    flags[id] = [...(flags[id] ?? []), { kind, text }]
+  }
+  if (data?.Status !== 'signedOff') (data?.Problems ?? []).forEach((p) => add(p.question, 'missing', p.text))
+  const since = data?.Basis?.label ? ` since ${data.Basis.label}` : ''
+  ;(data?.Basis?.changes?.added ?? []).forEach((q) => add(q.id, 'new', `New question${since}`))
+  ;(data?.Basis?.changes?.changed ?? []).forEach((q) =>
+    add(q.id, 'changed', `Asked differently${since}: check the answer`)
+  )
+  return flags
+}
+
+/** Where the answers came from, in a sentence. */
+export const basisText = (b) =>
+  `These answers came from ${b.label}: ${b.signedOff ? 'signed off' : 'last saved'}${b.by ? ` by ${b.by}` : ''}${
+    b.at ? ` on ${when(b.at)}` : ''
+  }${b.questionsVersion ? ` (questionnaire version ${b.questionsVersion})` : ''}.`
+
+const questionAnchor = (id) => `bpq-${String(id).replace(/[^a-zA-Z0-9_-]/g, '-')}`
+
+const Flagged = ({ question, flags, children }) =>
+  flags ? (
+    <Box
+      id={questionAnchor(question.id)}
+      sx={{
+        borderLeft: 4,
+        borderColor: flags.some((f) => f.kind === 'missing') ? 'warning.main' : 'info.main',
+        pl: 2,
+        scrollMarginTop: 96,
+      }}
+    >
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
+        {flags.map((f) => (
+          <Chip
+            key={f.kind}
+            size="small"
+            color={f.kind === 'missing' ? 'warning' : 'info'}
+            label={f.kind === 'missing' ? `Not answered: ${f.text}` : f.text}
+          />
+        ))}
+      </Stack>
+      {children}
+    </Box>
+  ) : (
+    <Box id={questionAnchor(question.id)} sx={{ scrollMarginTop: 96 }}>
+      {children}
+    </Box>
+  )
+
+const Basis = ({ data, list, flags, shown, signedOff }) => {
+  const b = data.Basis
+  const flagged = list.filter((q) => flags[q.id] && shown(q))
+  const removed = b?.changes?.removed ?? []
+  if (!b && !flagged.length) return null
+  return (
+    <Alert severity={flagged.length ? 'warning' : 'info'}>
+      {b && <>{basisText(b)} </>}
+      {signedOff
+        ? 'They are signed off: reopen them to change anything.'
+        : 'Check them before signing off: you can change any answer here.'}
+      {flagged.length > 0 && (
+        <>
+          <Typography variant="body2" sx={{ fontWeight: 600, mt: 1 }}>
+            {flagged.length === 1 ? '1 question needs' : `${flagged.length} questions need`} a look (marked below):
+          </Typography>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            {flagged.map((q) => (
+              <li key={q.id}>
+                <Button
+                  size="small"
+                  sx={{ p: 0, minWidth: 0, textTransform: 'none', textAlign: 'left' }}
+                  onClick={() =>
+                    document.getElementById(questionAnchor(q.id))?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                >
+                  {q.text}
+                </Button>{' '}
+                <Typography component="span" variant="body2" color="text.secondary">
+                  ({flags[q.id].map((f) => (f.kind === 'missing' ? 'not answered' : f.kind === 'new' ? 'new' : 'asked differently')).join(', ')})
+                </Typography>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {removed.length > 0 && (
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          No longer asked: {removed.map((q) => q.text || q.id).join('; ')}.
+        </Typography>
+      )}
+    </Alert>
+  )
+}
 
 const optionFor = (question, value) => {
   const option = (question.options ?? []).find((o) => o.value === value)
@@ -541,6 +644,8 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
   const [agreed, setAgreed] = useState(false)
   const signedOff = data.Status === 'signedOff'
   const approver = answers[questions.signOff?.by]
+  const flags = useMemo(() => flagsFor(data), [data])
+  const shown = (q) => questionShown(q, questions, answers)
 
   // A person picked for manager approval starts with the manager recorded in Microsoft 365.
   useEffect(() => {
@@ -591,6 +696,7 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
           {data.SavedBy ? ` by ${data.SavedBy}` : ''}.
         </Typography>
       )}
+      <Basis data={data} list={list} flags={flags} shown={shown} signedOff={signedOff} />
       {data.SnapshotChanged && !signedOff && (
         <Alert severity="info">
           Discovery was run again after these answers were saved. Check the lists for new
@@ -608,18 +714,19 @@ const Form = ({ data, snapshot, tenant, queryKey, onSaved }) => {
             </Typography>
           )}
           {section.questions
-            .filter((q) => questionShown(q, questions, answers))
+            .filter(shown)
             .map((q) => (
-              <Question
-                key={q.id}
-                question={q}
-                questions={questions}
-                index={list.indexOf(q)}
-                formControl={formControl}
-                snapshot={snapshot}
-                answers={answers}
-                disabled={signedOff}
-              />
+              <Flagged key={q.id} question={q} flags={flags[q.id]}>
+                <Question
+                  question={q}
+                  questions={questions}
+                  index={list.indexOf(q)}
+                  formControl={formControl}
+                  snapshot={snapshot}
+                  answers={answers}
+                  disabled={signedOff}
+                />
+              </Flagged>
             ))}
         </Stack>
       ))}
