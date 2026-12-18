@@ -497,12 +497,24 @@ const Question = ({ question, questions, index, formControl, snapshot, answers, 
         return (
           <Stack spacing={1}>
             <Typography variant="body2">{label}</Typography>
-            <CippFormComponent
-              type="checkbox"
+            {/* CIPP's own checkbox doesn't show a value set in advance, so this one is wired up directly. */}
+            <Controller
               name={`${name}.suggested`}
-              label={personOption(question.suggestPerson).label}
-              formControl={formControl}
-              disabled={disabled}
+              control={formControl.control}
+              render={({ field }) => (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={!!field.value}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                      onBlur={field.onBlur}
+                      inputRef={field.ref}
+                      disabled={disabled}
+                    />
+                  }
+                  label={personOption(question.suggestPerson).label}
+                />
+              )}
             />
             <CippFormComponent
               type="autoComplete"

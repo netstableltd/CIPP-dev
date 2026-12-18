@@ -270,6 +270,21 @@ describe('CippBpSecurityQuestionnaire', () => {
     expect(screen.getByText(/No longer asked: An old question/)).toBeInTheDocument()
   })
 
+  it('shows the support contact ticked when the answer has it, and saves it unticked', () => {
+    const support = { displayName: 'Example IT support', userPrincipalName: 'support@partner.example' }
+    const withSupport = JSON.parse(JSON.stringify(questions))
+    withSupport.sections
+      .flatMap((s) => s.questions)
+      .find((q) => q.id === 'contacts.staffContact').suggestPerson = support
+    setup({ data: { Questions: withSupport, Answers: { 'contacts.staffContact': [support] } } })
+    const box = screen.getByRole('checkbox', { name: 'Example IT support (support@partner.example)' })
+    expect(box).toBeChecked()
+    fireEvent.click(box)
+    expect(box).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Save answers' }))
+    expect(mutate.mock.calls[0][0].data.Answers['contacts.staffContact']).toBeUndefined()
+  })
+
   it('locks signed-off answers and offers to reopen them', () => {
     setup({
       data: {
