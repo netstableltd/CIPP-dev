@@ -127,6 +127,17 @@ function Invoke-ExecBpSecurityPortal {
                     return (& $Reply ([HttpStatusCode]::Conflict) @{ Results = 'The answers in CIPP are signed off. Reopen them in CIPP before copying the portal''s answers.' })
                 }
                 $Answers = ConvertTo-CIPPBpSecurityAnswers -Questions $Questions -Answers $Raw -Snapshot $Snapshot -DropHidden:$Signed
+                # Remember these came from the portal, and which questions the customer saw, so the Questionnaire
+                # tab can show what they answered and flag anything asked differently now.
+                $Basis = [ordered]@{
+                    source           = 'portal'
+                    label            = 'the customer portal'
+                    at               = $(if ($Signed) { & $Iso $E.signOff.at } else { & $Iso $E.savedAt })
+                    by               = $(if ($Signed) { [string]$E.signOff.signedInAs.email } else { [string]$E.savedBy })
+                    signedOff        = $Signed
+                    questionsVersion = [string]$E.questionsVersion
+                    fingerprint      = $(if ($E.questions) { Get-CIPPBpSecurityQuestionFingerprint -Questions $E.questions } else { $null })
+                }
                 if ($Signed) {
                     $SignOff = [ordered]@{
                         approver    = $Answers[[string]$Questions.signOff.by]
@@ -136,10 +147,10 @@ function Invoke-ExecBpSecurityPortal {
                         declaration = [string]$E.signOff.declaration
                         signedInAs  = $E.signOff.signedInAs
                     }
-                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'signedOff' -SavedBy "Customer portal ($($E.signOff.signedInAs.email))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt -SignOff $SignOff -Questions $(if ($E.questions) { $E.questions } else { $Questions })
+                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'signedOff' -SavedBy "Customer portal ($($E.signOff.signedInAs.email))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt -SignOff $SignOff -Questions $(if ($E.questions) { $E.questions } else { $Questions }) -Basis $Basis
                     $Message = "Copied the answers $($SignOff.approver.displayName) signed off in the portal on $($SignOff.at)."
                 } else {
-                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'draft' -SavedBy "Customer portal ($($E.savedBy))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt
+                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Answers -Status 'draft' -SavedBy "Customer portal ($($E.savedBy))" -QuestionsVersion $E.questionsVersion -SnapshotTakenAt $Link.snapshotTakenAt -Basis $Basis
                     $Left = @($E.problems | Where-Object { $_ }).Count
                     $Message = "Copied the customer's draft answers (last saved by $($E.savedBy)). $(if ($Left) { "$Left $(if ($Left -eq 1) { 'thing still needs' } else { 'things still need' }) answering." } else { 'They are ready for the approver to sign off.' })"
                 }

@@ -265,6 +265,15 @@ Describe 'Business Premium security customer portal' {
             $Saved = Get-CIPPBpSecurityAnswers -TenantFilter 'contoso.example'
             $Saved.status | Should -Be 'draft'
             $Saved.answers['timing.day'] | Should -Be 'wed'
+            $Saved.basis.source | Should -Be 'portal'
+            $Saved.basis.by | Should -Be 'bob@contoso.example'
+            $Saved.basis.at | Should -Be '2026-12-11T10:00:00Z'
+            $Saved.basis.fingerprint | Should -BeNullOrEmpty
+        }
+        It 'remembers which questions the customer saw, to compare with today''s' {
+            $script:Remote.questions = (Get-CIPPBpSecurityConfig).Questions
+            $null = & $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Fetch' }
+            (Get-CIPPBpSecurityAnswers -TenantFilter 'contoso.example').basis.fingerprint.Keys | Should -Contain 'timing.day'
         }
         It 'copies signed-off answers with who signed them off, once' {
             $script:Remote.answersStatus = 'signedOff'

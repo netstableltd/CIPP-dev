@@ -65,6 +65,25 @@ describe('CippBpSecurityHistory', () => {
     })
   })
 
+  it('loads an earlier round into the questionnaire after a confirm', () => {
+    show({
+      QuestionsVersion: '1.4.0',
+      Rounds: [{ ...round(2, '1.3.0'), canLoad: true }, { ...round(1, '1.2.0'), canLoad: false }],
+      NeedsNewRound: false,
+      Current: { status: 'draft' },
+    })
+    const buttons = screen.getAllByRole('button', { name: 'Load into questionnaire' })
+    expect(buttons).toHaveLength(1)
+    fireEvent.click(buttons[0])
+    expect(mutate).not.toHaveBeenCalled()
+    expect(screen.getByText(/The draft there now is lost/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }))
+    expect(mutate.mock.calls[0][0]).toEqual({
+      url: '/api/ExecBpSecurityHistory',
+      data: { tenantFilter: 'contoso.example', Action: 'Load', Round: 2, Confirm: true },
+    })
+  })
+
   it('cannot start a round while one is under way', () => {
     show({ QuestionsVersion: '1.3.0', Rounds: [], NeedsNewRound: false, Current: { status: 'draft' } })
     expect(screen.getByText(/No round signed off yet/)).toBeInTheDocument()

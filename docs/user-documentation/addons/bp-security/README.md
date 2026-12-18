@@ -71,6 +71,23 @@ becomes the next round. Earlier rounds are never changed.
 Answers signed off before 0.7.0 show as round 1. CIPP didn't keep the questions they answered, so the tab goes by
 the questionnaire version number for them.
 
+**Load into questionnaire** (0.8.1) puts a round's answers back on the **Questionnaire** tab as a draft, after a
+confirm, to go through them with the customer. It replaces the answers there; answers signed off now stay in the
+history as their own round. Rounds from before 0.7.0 can't be loaded.
+
+## Checking answers on the Questionnaire tab (0.8.1)
+
+When the answers came from the customer portal or from an earlier round, the **Questionnaire** tab says so: where
+they came from, who gave them and when. Questions that need a look are marked with a coloured edge and listed at
+the top (click one to jump to it):
+
+- **Not answered**: what still stops sign-off, as last saved.
+- **New question**: added since the customer answered.
+- **Asked differently**: the question or its choices changed since, so check the answer still fits.
+
+Questions no longer asked are listed too. Change any answer and save, then sign off as usual. Answers the customer
+signed off in the portal arrive signed off: press **Reopen** to change them.
+
 ## Customer portal (0.6.0)
 
 Instead of going through the questionnaire on a call, the customer can answer it themselves on your own customer
@@ -101,7 +118,8 @@ needs answering and a log of who changed what.
 
 * **Copy answers into CIPP** brings the customer's answers in: signed off once the approver has signed off
   (recorded as signed off in the portal, with the account they signed in with), otherwise as a draft. It doesn't
-  overwrite answers already signed off in CIPP.
+  overwrite answers already signed off in CIPP. Then press **Check them on the Questionnaire tab** to see what the
+  customer picked (see *Checking answers on the Questionnaire tab*).
 * **Send latest discovery** after running discovery again (not once signed off).
 * **Change contacts**, **Reopen** (the customer can change signed-off answers and must sign off again) and
   **Close** (the customer can no longer open it; inviting again starts afresh).

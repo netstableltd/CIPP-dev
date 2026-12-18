@@ -7,6 +7,7 @@ import { renderWithProviders } from '../../test-utils'
 import {
   CippBpSecurityQuestionnaire,
   devicesFound,
+  flagsFor,
   fromForm,
   optionPerson,
   questionShown,
@@ -111,6 +112,23 @@ describe('bp-security questionnaire helpers', () => {
     expect(questionShown(q('people.serviceAccounts'), questions, staffOnly)).toBe(false)
     expect(questionShown(q('email.reportPhishAddress'), questions, { 'email.reportPhish': 'provider' })).toBe(false)
     expect(questionShown(q('email.reportPhishAddress'), questions, { 'email.reportPhish': 'internal' })).toBe(true)
+  })
+
+  it('flags questions not answered, new or asked differently, but not missing answers once signed off', () => {
+    const data = {
+      Status: 'draft',
+      Problems: [{ question: 'a', text: 'Needs an answer.' }, { text: 'No question id' }],
+      Basis: { label: 'round 2', changes: { added: [{ id: 'b' }], changed: [{ id: 'a' }], removed: [] } },
+    }
+    expect(flagsFor(data)).toEqual({
+      a: [
+        { kind: 'missing', text: 'Needs an answer.' },
+        { kind: 'changed', text: 'Asked differently since round 2: check the answer' },
+      ],
+      b: [{ kind: 'new', text: 'New question since round 2' }],
+    })
+    expect(Object.keys(flagsFor({ ...data, Status: 'signedOff' })).sort()).toEqual(['a', 'b'])
+    expect(flagsFor({ ...data, Status: 'signedOff' }).a).toHaveLength(1)
   })
 
   it('says what discovery found on computers and phones', () => {
@@ -222,6 +240,34 @@ describe('CippBpSecurityQuestionnaire', () => {
     const [call] = mutate.mock.calls[0]
     expect(call.data.Action).toBe('SignOff')
     expect(call.data.Approved).toBe(true)
+  })
+
+  it('says where copied answers came from and marks the questions that need a look', () => {
+    setup({
+      data: {
+        Status: 'draft',
+        Prefilled: false,
+        Problems: [{ question: 'devices.laptops', section: 'Devices', asked: 'Laptops?', text: 'Needs an answer.' }],
+        Basis: {
+          source: 'portal',
+          label: 'the customer portal',
+          at: '2026-12-12T15:30:00Z',
+          by: 'bob@contoso.example',
+          signedOff: false,
+          questionsVersion: '1.2.0',
+          changes: {
+            added: [],
+            changed: [{ id: 'contacts.approver', text: 'Who signs off?' }],
+            removed: [{ id: 'old.one', text: 'An old question' }],
+          },
+        },
+      },
+    })
+    expect(screen.getByText(/These answers came from the customer portal: last saved by bob@contoso.example/)).toBeInTheDocument()
+    expect(screen.getByText(/2 questions need a look/)).toBeInTheDocument()
+    expect(screen.getByText('Not answered: Needs an answer.')).toBeInTheDocument()
+    expect(screen.getByText('Asked differently since the customer portal: check the answer')).toBeInTheDocument()
+    expect(screen.getByText(/No longer asked: An old question/)).toBeInTheDocument()
   })
 
   it('locks signed-off answers and offers to reopen them', () => {

@@ -5,7 +5,7 @@ function Invoke-ListBpSecurityQuestionnaire {
     .ROLE
         Tenant.Administration.Read
     .DESCRIPTION
-        Community Additions > Business Premium security (add-on bp-security): the questionnaire for the tenant in tenantFilter. Returns the questions (with your business name filled in), the saved answers or, before any are saved, answers suggested from the last discovery snapshot (Prefilled), the status (new, draft or signedOff) with who saved or signed it off and when, and what still stops sign-off (Problems). Reads only.
+        Community Additions > Business Premium security (add-on bp-security): the questionnaire for the tenant in tenantFilter. Returns the questions (with your business name filled in), the saved answers or, before any are saved, answers suggested from the last discovery snapshot (Prefilled), the status (new, draft or signedOff) with who saved or signed it off and when, what still stops sign-off (Problems), and where the answers came from (Basis: the customer portal or an earlier round, with the questions added or changed since). Reads only.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -35,6 +35,21 @@ function Invoke-ListBpSecurityQuestionnaire {
                 $Body.SignOff = $Saved.signOff
                 # Discovery run again since: new accounts or sign-ins may need answers.
                 $Body.SnapshotChanged = [bool]($TakenAt -and $Saved.snapshotTakenAt -and $TakenAt -ne $Saved.snapshotTakenAt)
+                # Where the answers came from (the customer portal or an earlier round), and which questions were
+                # added or changed since they were answered, so they can be checked.
+                if ($Saved.basis) {
+                    $B = $Saved.basis
+                    $Body.Basis = [ordered]@{
+                        source           = [string]$B.source
+                        label            = [string]$B.label
+                        round            = $B.round
+                        at               = [string]$B.at
+                        by               = [string]$B.by
+                        signedOff        = [bool]$B.signedOff
+                        questionsVersion = [string]$B.questionsVersion
+                        changes          = $(if ($B.fingerprint) { Compare-CIPPBpSecurityQuestions -Previous $B.fingerprint -Questions $Config.Questions } else { $null })
+                    }
+                }
             }
             if ($Snapshot) { $Body.Problems = @(Test-CIPPBpSecurityAnswers -Questions $Config.Questions -Answers $Answers -Snapshot $Snapshot) }
         }

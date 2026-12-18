@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Box, CardContent, Tab, Tabs } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../layouts/index'
 import CippPageCard from '../../../components/CippCards/CippPageCard'
@@ -9,6 +9,7 @@ import { CippBpSecurityPlan } from '../../../addons/bp-security/CippBpSecurityPl
 import { CippBpSecurityPortal } from '../../../addons/bp-security/CippBpSecurityPortal'
 import { CippBpSecurityHistory } from '../../../addons/bp-security/CippBpSecurityHistory'
 import { CippBpSecurityRollout } from '../../../addons/bp-security/CippBpSecurityRollout'
+import { BpSecurityTabs } from '../../../addons/bp-security/CippBpSecurityTabs'
 
 const parts = [
   { label: 'Discovery', Part: CippBpSecurityDiscovery },
@@ -23,6 +24,15 @@ const parts = [
 const Page = () => {
   const [tab, setTab] = useState(0)
   const { Part } = parts[tab]
+  const tabs = useMemo(
+    () => ({
+      open: (label) => {
+        const i = parts.findIndex((p) => p.label === label)
+        if (i >= 0) setTab(i)
+      },
+    }),
+    []
+  )
   return (
     <CippPageCard title="Business Premium security" hideBackButton>
       <CardContent>
@@ -31,9 +41,11 @@ const Page = () => {
             <Tab key={p.label} label={p.label} />
           ))}
         </Tabs>
-        <Box>
-          <Part />
-        </Box>
+        <BpSecurityTabs.Provider value={tabs}>
+          <Box>
+            <Part />
+          </Box>
+        </BpSecurityTabs.Provider>
       </CardContent>
     </CippPageCard>
   )

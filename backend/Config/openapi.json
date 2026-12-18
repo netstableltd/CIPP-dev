@@ -17293,7 +17293,7 @@
         "tags": [
           "Addons > bp-security"
         ],
-        "description": "Community Additions > Business Premium security (add-on bp-security): Action StartRound starts a new round of the questionnaire for the tenant in tenantFilter, for example after questions were added. Signed-off answers become a draft again (kept as they are, so the customer only answers what is new or changed; the round they signed off stays in the history), and a questionnaire open in the customer portal is closed so the customer can be invited again. Only CIPP's own storage and the portal change: nothing in the tenant.",
+        "description": "Community Additions > Business Premium security (add-on bp-security): Action StartRound starts a new round of the questionnaire for the tenant in tenantFilter, for example after questions were added. Signed-off answers become a draft again (kept as they are, so the customer only answers what is new or changed; the round they signed off stays in the history), and a questionnaire open in the customer portal is closed so the customer can be invited again. Action Load (with Round and Confirm) puts an earlier round's answers back on the Questionnaire tab as a draft, replacing the answers there, so they can be checked against today's questions: questions added or changed since that round are marked. Only CIPP's own storage and the portal change: nothing in the tenant.",
         "requestBody": {
           "required": true,
           "content": {
@@ -17303,6 +17303,12 @@
                 "properties": {
                   "Action": {
                     "type": "string"
+                  },
+                  "Confirm": {
+                    "type": "boolean"
+                  },
+                  "Round": {
+                    "type": "integer"
                   },
                   "tenantFilter": {
                     "type": "string"
@@ -49380,7 +49386,7 @@
         "tags": [
           "Addons > bp-security"
         ],
-        "description": "Community Additions > Business Premium security (add-on bp-security): the questionnaire for the tenant in tenantFilter. Returns the questions (with your business name filled in), the saved answers or, before any are saved, answers suggested from the last discovery snapshot (Prefilled), the status (new, draft or signedOff) with who saved or signed it off and when, and what still stops sign-off (Problems). Reads only.",
+        "description": "Community Additions > Business Premium security (add-on bp-security): the questionnaire for the tenant in tenantFilter. Returns the questions (with your business name filled in), the saved answers or, before any are saved, answers suggested from the last discovery snapshot (Prefilled), the status (new, draft or signedOff) with who saved or signed it off and when, what still stops sign-off (Problems), and where the answers came from (Basis: the customer portal or an earlier round, with the questions added or changed since). Reads only.",
         "parameters": [
           {
             "$ref": "#/components/parameters/tenantFilter"
