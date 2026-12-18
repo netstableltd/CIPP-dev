@@ -10,7 +10,7 @@ The settings themselves are in `backend/Config/Addons/bp-security`:
 | --- | --- |
 | `baseline.json` | Groups, named locations, which policies deploy by default, CIPP standards and their settings, and the tasks raised as tickets |
 | `questions.json` | The questionnaire and what each answer changes |
-| `ca01` to `ca09-*.json` | Conditional Access templates, in CIPP's template format |
+| `ca01` to `ca10-*.json` | Conditional Access templates, in CIPP's template format |
 | `intune-*.json` | Intune templates, in CIPP's template format |
 
 Everything created is named with your short name and `-BP` (for example `AB-BP CA01 Require MFA for all users`), so it is easy to find, report on and roll back. The short name and your business name are CIPP custom variables (`%BP_ShortName%` and `%BP_BusinessName%`), set on the add-on's page; this page leaves the prefix out of names and says "you" for your business.
@@ -35,7 +35,7 @@ All policies are created in report-only mode and switched on in waves.
 | Policy | What it does | Default | Wave |
 | --- | --- | --- | --- |
 | CA01 Require MFA for all users | Everyone approves sign-ins, on every app. Service accounts that can't are in **Exclude MFA**. | On | 2 |
-| CA02 Strong MFA for admins | Admin roles need a security key or passkey (or Authenticator, if the customer chooses). | On | 1 |
+| CA02 Strong MFA for admins | Admin roles need a security key or passkey (or Authenticator, if the customer chooses). Admins in **Admins Authenticator** are left out: CA10 covers them. | On | 1 |
 | CA03 Block legacy authentication | Blocks old sign-in methods that can't do MFA. | On | 1 |
 | CA04 Block countries not in use | Blocks sign-ins from outside **Allowed countries**. Travellers go in **Exclude Country block**. | On, unless staff travel often | 3 |
 | CA05 Require a managed device | Windows and Mac must be compliant or hybrid joined. | Only with company computers | 3 |
@@ -43,12 +43,13 @@ All policies are created in report-only mode and switched on in waves.
 | CA07 Limit browser sessions on unmanaged devices | Browsers on unmanaged devices sign in again every 12 hours and can't stay signed in. | On | 3 |
 | CA08 Secure MFA registration | Setting up sign-in approval needs MFA, except from **Office IPs**. Without an office, new starters get a Temporary Access Pass. | On | 2 |
 | CA09 Block device code sign-in | Blocks sign-in by code, used in phishing. Meeting-room devices go in **Exclude Device code**. | On | 1 |
+| CA10 MFA for admins on Authenticator | Admins in **Admins Authenticator** approve sign-ins with Microsoft Authenticator. Used when the customer picks a security key for some admins and Authenticator for others. | Only for mixed admin sign-in | 1 |
 
 Directory sync accounts are left out of the MFA and device rules, so Entra Connect keeps working.
 
 ### Waves
 
-1. Admins, and the policies that rarely affect anyone (CA02, CA03, CA09). Watch for 1 day.
+1. Admins, and the policies that rarely affect anyone (CA02, CA03, CA09, CA10). Watch for 1 day.
 2. The customer's pilot group, then everyone, for CA01 and CA08. Watch for 2 days.
 3. Everyone, for CA04 to CA07. Watch for 2 days.
 

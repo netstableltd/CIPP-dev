@@ -11,8 +11,25 @@ check of who would be blocked before each wave, and tickets for the work done by
 
 What the baseline contains, and why: [The baseline](baseline.md).
 
-The page has seven tabs: **Discovery**, **Questionnaire**, **Customer portal**, **Plan**, **Rollout**, **History**
-and **Set-up**.
+The page has seven tabs, left to right in the order you use them (0.9.0): **Set-up**, **Discovery**, **Customer
+portal**, **Questionnaire**, **Plan**, **Rollout** and **History**. It opens on **Discovery**.
+
+## What's new in 0.9.0
+
+* **Set-up**: type the customer portal's address and press **Fill in from the portal**: the portal publishes its two
+  app IDs, so you don't have to look them up in Entra.
+* **Customer portal**: you pick the approver yourself, when inviting and with **Change approver or contacts**. The
+  answers then name the same person, in CIPP's draft and on the portal. If the customer's answers name someone else
+  (only the approver contact can sign off, and only if the answers name them), the tab warns you and offers **Make
+  them the approver**.
+* **Questionnaire**: **Follow the customer's answers on the portal live** shows what the customer is filling in on
+  the portal, updated every 10 seconds, so you can go through it with them on a call. It's read-only: copy the
+  answers into CIPP on the **Customer portal** tab to work on them.
+* **Admin sign-in** can be mixed: some admins with a security key or passkey, others with Microsoft Authenticator.
+  The questionnaire then lists the admins with a choice for each. Admins on Authenticator go in the group **Admins
+  Authenticator**, which CA02 leaves out and the new CA10 covers (questionnaire 1.4.0). Load the templates again
+  on the **Set-up** tab, and press **Send latest discovery** for customers already invited, so they get the new
+  question.
 
 ## Rollout: applying the plan (0.8.0)
 
@@ -94,12 +111,14 @@ Instead of going through the questionnaire on a call, the customer can answer it
 portal: a separate web app, hosted by you, where their staff sign in with their own Microsoft 365 accounts. The
 portal never calls CIPP or the customer's tenant; CIPP calls the portal.
 
-**Setting up** (once): in the **Set-up** tab fill in the portal's address and its two app IDs (the multi-tenant
-sign-in app and the API app in your own tenant). Give this CIPP's managed identity the API app's
+**Setting up** (once): in the **Set-up** tab type the portal's address and press **Fill in from the portal** for its
+two app IDs (the multi-tenant sign-in app customers sign in with, and the API app in your own tenant that CIPP
+calls). The portal publishes them at `<address>/api/portal/about`; you can also copy them from Entra (App
+registrations, Application (client) ID). Give this CIPP's managed identity the API app's
 `Engagements.Manage` app role, and add the identity's client ID to the portal's allowed callers.
 
-**Inviting a customer**: open the **Customer portal** tab with the tenant picked. Run discovery first. The approver
-is the one the questionnaire names; add anyone else who should help answer (they can't sign off). **Invite**:
+**Inviting a customer**: open the **Customer portal** tab with the tenant picked. Run discovery first. Pick the
+approver (it starts with the one the questionnaire names; the answers then name whoever you pick) and add anyone else who should help answer (they can't sign off). **Invite**:
 
 * adds the portal's sign-in app to the customer's tenant and gives it admin consent for sign-in only (openid,
   profile, email), so staff aren't asked to approve an app. This is the only change in the tenant.
@@ -121,7 +140,7 @@ needs answering and a log of who changed what.
   overwrite answers already signed off in CIPP. Then press **Check them on the Questionnaire tab** to see what the
   customer picked (see *Checking answers on the Questionnaire tab*).
 * **Send latest discovery** after running discovery again (not once signed off).
-* **Change contacts**, **Reopen** (the customer can change signed-off answers and must sign off again) and
+* **Change approver or contacts**, **Reopen** (the customer can change signed-off answers and must sign off again) and
   **Close** (the customer can no longer open it; inviting again starts afresh).
 
 You need **Tenant.Administration.ReadWrite** for these, **Tenant.Administration.Read** to see the tab. CIPP keeps

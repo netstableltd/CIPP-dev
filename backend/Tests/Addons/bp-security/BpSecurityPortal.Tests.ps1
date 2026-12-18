@@ -198,11 +198,13 @@ Describe 'Business Premium security customer portal' {
             $R.Body.Results | Should -Match 'Set up the customer portal'
             $script:Calls.Count | Should -Be 0
         }
-        It 'refuses an approver the questionnaire does not name' {
-            $R = & $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Invite'; Contacts = @(@{ email = 'bob@contoso.example'; displayName = 'Bob'; role = 'approver' }) }
-            $R.StatusCode | Should -Be 400
-            $R.Body.Results | Should -Match 'names alice@contoso.example as the approver'
-            $script:Graph.Count | Should -Be 0
+        It 'makes the approver picked the one the answers name' {
+            $R = & $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Invite'; Contacts = @(@{ email = 'Bob@contoso.example'; displayName = 'Bob Staff'; role = 'approver' }) }
+            $R.StatusCode | Should -Be 200
+            $Sent = ($script:Calls | Where-Object Method -EQ 'POST' | Select-Object -Last 1).Body
+            $Sent.answers.'contacts.approver'.userPrincipalName | Should -Be 'bob@contoso.example'
+            $Sent.answers.'contacts.approver'.displayName | Should -Be 'Bob Staff'
+            $Sent.contacts[0].role | Should -Be 'approver'
         }
         It 'gives consent, opens the engagement and remembers it' {
             $R = & $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Invite'; Contacts = @($script:Alice, $script:Bob) }
@@ -306,6 +308,21 @@ Describe 'Business Premium security customer portal' {
             (& $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Contacts'; Contacts = @($script:Alice, $script:Bob) }).StatusCode | Should -Be 200
             $script:Calls[-1].Body.contacts.role | Should -Be @('approver', 'contributor')
             (& $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Contacts'; Contacts = @($script:Bob) }).Body.Results | Should -Be 'Pick exactly one approver.'
+        }
+        It 'changes the approver on the portal and in the draft in CIPP' {
+            $null = Save-CIPPBpSecurityAnswers -Domain 'contoso.example' -Answers @{ 'contacts.approver' = @{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example' }; 'timing.day' = 'wed' } -Status 'draft'
+            $Contacts = @(@{ email = 'bob@contoso.example'; displayName = 'Bob Staff'; role = 'approver' }, @{ email = 'alice@contoso.example'; displayName = 'Alice Admin'; role = 'contributor' })
+            (& $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Contacts'; Contacts = $Contacts }).StatusCode | Should -Be 200
+            $script:Calls[-1].Body.approver.userPrincipalName | Should -Be 'bob@contoso.example'
+            $Saved = Get-CIPPBpSecurityAnswers -TenantFilter 'contoso.example'
+            $Saved.answers['contacts.approver'].userPrincipalName | Should -Be 'bob@contoso.example'
+            $Saved.answers['timing.day'] | Should -Be 'wed'
+            $Saved.status | Should -Be 'draft'
+        }
+        It 'leaves signed-off answers in CIPP alone when the approver changes' {
+            $null = Save-CIPPBpSecurityAnswers -Domain 'contoso.example' -Answers @{ 'contacts.approver' = @{ displayName = 'Alice Admin'; userPrincipalName = 'alice@contoso.example' } } -Status 'signedOff' -SignOff @{ at = '2026-12-01T10:00:00Z' }
+            $null = & $script:Exec @{ tenantFilter = 'contoso.example'; Action = 'Contacts'; Contacts = @(@{ email = 'bob@contoso.example'; displayName = 'Bob Staff'; role = 'approver' }) }
+            (Get-CIPPBpSecurityAnswers -TenantFilter 'contoso.example').answers['contacts.approver'].userPrincipalName | Should -Be 'alice@contoso.example'
         }
     }
 

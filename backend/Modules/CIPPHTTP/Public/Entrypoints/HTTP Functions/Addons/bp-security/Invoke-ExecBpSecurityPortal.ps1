@@ -5,7 +5,7 @@ function Invoke-ExecBpSecurityPortal {
     .ROLE
         Tenant.Administration.ReadWrite
     .DESCRIPTION
-        Community Additions > Business Premium security (add-on bp-security): the customer portal for the tenant in tenantFilter. Action Invite gives the portal's sign-in app admin consent in the tenant (sign-in only: name and email) and opens an engagement on the portal with the questions, the discovery snapshot, the answers so far and Contacts (email, displayName, role approver or contributor; the approver must be the one the questionnaire names). Contacts replaces the contacts. Fetch copies the portal's answers into CIPP: as signed off once the approver signed off there, else as a draft. Refresh sends the latest discovery snapshot and questions (not once signed off). Reopen lets the customer change signed-off answers (they need signing off again). Close ends the engagement: the customer can no longer open it. Only Invite changes the tenant.
+        Community Additions > Business Premium security (add-on bp-security): the customer portal for the tenant in tenantFilter. Action Invite gives the portal's sign-in app admin consent in the tenant (sign-in only: name and email) and opens an engagement on the portal with the questions, the discovery snapshot, the answers so far and Contacts (email, displayName, role approver or contributor; the approver picked becomes the answer to the questionnaire's approver question, in CIPP's draft and on the portal). Contacts replaces the contacts. Fetch copies the portal's answers into CIPP: as signed off once the approver signed off there, else as a draft. Refresh sends the latest discovery snapshot and questions (not once signed off). Reopen lets the customer change signed-off answers (they need signing off again). Close ends the engagement: the customer can no longer open it. Only Invite changes the tenant.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -53,12 +53,10 @@ function Invoke-ExecBpSecurityPortal {
             }
             $Approvers = @($List | Where-Object role -EQ 'approver')
             if ($Approvers.Count -ne 1) { throw [System.ArgumentException]'Pick exactly one approver.' }
-            $Named = [string]$Answers[[string]$Questions.signOff.by].userPrincipalName
-            if ($Named -and $Approvers[0].email -ne $Named.ToLowerInvariant()) {
-                throw [System.ArgumentException]"The questionnaire names $Named as the approver, so invite them as the approver (or change the approver in the questionnaire first)."
-            }
             , $List
         }
+        # Staff pick the approver here: the answers then name them too ("Who can approve these changes?").
+        $ApproverOf = { param($List) $A = @($List | Where-Object role -EQ 'approver')[0]; [ordered]@{ displayName = $(if ($A.displayName) { $A.displayName } else { $A.email }); userPrincipalName = $A.email } }
 
         switch ($Action) {
             'Invite' {
@@ -74,6 +72,7 @@ function Invoke-ExecBpSecurityPortal {
                     if (-not $Answers[[string]$Q.id]) { $Answers[[string]$Q.id] = if ($Q.type -eq 'people') { , @($Suggested) } else { $Suggested } }
                 }
                 try { $Contacts = & $ReadContacts } catch [System.ArgumentException] { return (& $Reply ([HttpStatusCode]::BadRequest) @{ Results = $_.Exception.Message }) }
+                $Answers[[string]$Questions.signOff.by] = & $ApproverOf $Contacts
 
                 $Consent = Set-CIPPBpSecurityPortalConsent -TenantFilter $Domain -AppId $Settings.portalSignInAppId
                 & $Log $Consent.Message
@@ -107,11 +106,17 @@ function Invoke-ExecBpSecurityPortal {
 
         switch ($Action) {
             'Contacts' {
-                $Answers = if ($Saved) { $Saved.answers } else { ConvertTo-CIPPBpSecurityPrefill -Questions $Questions -Snapshot $Snapshot }
                 try { $Contacts = & $ReadContacts } catch [System.ArgumentException] { return (& $Reply ([HttpStatusCode]::BadRequest) @{ Results = $_.Exception.Message }) }
-                $R = Invoke-CIPPBpSecurityPortalApi -Settings $Settings -Method PATCH -Id $Id -Body @{ contacts = $Contacts }
+                $Approver = & $ApproverOf $Contacts
+                $R = Invoke-CIPPBpSecurityPortalApi -Settings $Settings -Method PATCH -Id $Id -Body @{ contacts = $Contacts; approver = $Approver }
                 if ($R.Status -ne 200) { return (& $Reply ([HttpStatusCode]::BadGateway) @{ Results = (& $PortalSays $R) }) }
                 $Message = "Contacts are now $(@($Contacts | ForEach-Object { "$($_.email) ($($_.role))" }) -join ', ')."
+                # A draft in CIPP names the same approver, so copying answers back doesn't undo the change.
+                $By = [string]$Questions.signOff.by
+                if ($Saved -and $Saved.status -ne 'signedOff' -and [string]$Saved.answers[$By].userPrincipalName -ne $Approver.userPrincipalName) {
+                    $Saved.answers[$By] = $Approver
+                    $null = Save-CIPPBpSecurityAnswers -Domain $Domain -Answers $Saved.answers -Status 'draft' -SavedBy $User -QuestionsVersion $Saved.questionsVersion -SnapshotTakenAt $Saved.snapshotTakenAt
+                }
                 & $Log $Message
                 return (& $Reply ([HttpStatusCode]::OK) @{ Results = $Message })
             }

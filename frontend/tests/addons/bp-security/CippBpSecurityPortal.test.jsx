@@ -4,8 +4,11 @@ import { screen, fireEvent } from '@testing-library/react'
 import { renderWithProviders } from '../../test-utils'
 import {
   CippBpSecurityPortal,
+  approverMismatch,
+  approverOptions,
   contactsFor,
   parseEmails,
+  withApprover,
 } from '../../../src/addons/bp-security/CippBpSecurityPortal'
 import { ApiGetCall, ApiPostCall } from '../../../src/api/ApiCall'
 import { useSettings } from '../../../src/hooks/use-settings'
@@ -100,5 +103,52 @@ describe('CippBpSecurityPortal', () => {
       url: '/api/ExecBpSecurityPortal',
       data: { tenantFilter: 'contoso.example', Action: 'Fetch' },
     })
+  })
+  it('warns when the answers name another approver, and makes them the approver in one click', () => {
+    const contacts = [
+      { email: 'support@partner.example', displayName: 'Support', role: 'approver', signedIn: false },
+      { email: 'bob@contoso.example', displayName: 'Bob Staff', role: 'contributor', signedIn: true },
+    ]
+    show({
+      Configured: true,
+      PortalUrl: 'https://portal.partner.example',
+      Suggested: { approver: alice, helpers: [] },
+      People: [alice, bob],
+      Invite: { invitedAt: '2026-12-10T09:00:00Z', status: 'open' },
+      Engagement: { status: 'open', answersStatus: 'draft', contacts, problems: [], log: [], namedApprover: bob, link: 'x' },
+    })
+    expect(screen.getByText(/Nobody can sign off until they match/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Make them the approver' }))
+    expect(mutate).toHaveBeenCalledWith({
+      url: '/api/ExecBpSecurityPortal',
+      data: {
+        tenantFilter: 'contoso.example',
+        Action: 'Contacts',
+        Contacts: [
+          { email: 'bob@contoso.example', displayName: 'Bob Staff', role: 'approver' },
+          { email: 'support@partner.example', displayName: 'Support', role: 'contributor' },
+        ],
+      },
+    })
+  })
+})
+
+describe('picking the approver', () => {
+  it('only reports a mismatch when the answers name someone other than the approver contact', () => {
+    const e = { contacts: [{ email: 'Alice@contoso.example', role: 'approver' }], namedApprover: alice }
+    expect(approverMismatch(e)).toBeNull()
+    expect(approverMismatch({ ...e, namedApprover: null })).toBeNull()
+    expect(approverMismatch({ ...e, namedApprover: bob })).toEqual(bob)
+  })
+  it('keeps the current approver in the list even when discovery did not find them', () => {
+    const typed = { displayName: 'x@partner.example', userPrincipalName: 'x@partner.example' }
+    expect(approverOptions([alice, bob], typed)).toEqual([typed, alice, bob])
+    expect(approverOptions([alice, bob], alice)).toEqual([alice, bob])
+  })
+  it('makes the new approver first and keeps everyone else as someone who can answer', () => {
+    expect(withApprover([{ email: 'alice@contoso.example', displayName: 'Alice Admin', role: 'approver' }], bob)).toEqual([
+      { email: 'bob@contoso.example', displayName: 'Bob Staff', role: 'approver' },
+      { email: 'alice@contoso.example', displayName: 'Alice Admin', role: 'contributor' },
+    ])
   })
 })

@@ -243,6 +243,16 @@ Describe 'Business Premium security set-up' {
             $Good.StatusCode | Should -Be 200
             (Get-CIPPBpSecuritySettings -Config $script:Config).supportMailbox | Should -Be 'support@example.com'
         }
+        It 'ExecBpSecuritySetup reads the app IDs the portal publishes, saving nothing' {
+            Mock Invoke-RestMethod { [pscustomobject]@{ url = 'https://portal.example'; signInAppId = 'aaaaaaaa-0000-0000-0000-000000000001'; apiAppId = 'not-an-id' } }
+            $R = Invoke-ExecBpSecuritySetup -Request @{ Params = @{}; Body = @{ Action = 'PortalInfo'; Url = 'https://portal.example/' } }
+            $R.StatusCode | Should -Be 200
+            $R.Body.portalSignInAppId | Should -Be 'aaaaaaaa-0000-0000-0000-000000000001'
+            $R.Body.portalApiAppId | Should -BeNullOrEmpty
+            $R.Body.Results | Should -Match 'the API app ID'
+            Should -Invoke Invoke-RestMethod -Times 1 -ParameterFilter { $Uri -eq 'https://portal.example/api/portal/about' }
+            (Invoke-ExecBpSecuritySetup -Request @{ Params = @{}; Body = @{ Action = 'PortalInfo'; Url = 'http://portal.example/x' } }).StatusCode | Should -Be 400
+        }
         It 'ExecBpSecuritySetup refuses an unknown action' {
             (Invoke-ExecBpSecuritySetup -Request @{ Params = @{}; Body = @{ Action = 'Nope' } }).StatusCode | Should -Be 400
         }

@@ -4,6 +4,7 @@ import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test-utils'
 import {
   CippBpSecuritySetup,
+  fillPortalIds,
   saveRequest,
   settingRules,
   templateRows,
@@ -97,6 +98,12 @@ beforeEach(() => {
 })
 
 describe('bp-security helpers', () => {
+  it('fills in only the portal app IDs the portal gave', () => {
+    const setValue = vi.fn()
+    fillPortalIds({ setValue }, { portalSignInAppId: 'aaaaaaaa-0000-0000-0000-000000000001', portalApiAppId: null })
+    expect(setValue).toHaveBeenCalledTimes(1)
+    expect(setValue).toHaveBeenCalledWith('settings.portalSignInAppId', 'aaaaaaaa-0000-0000-0000-000000000001', { shouldDirty: true, shouldValidate: true })
+  })
   it('counts missing and out-of-date templates as needing loading', () => {
     expect(
       templatesToLoad([

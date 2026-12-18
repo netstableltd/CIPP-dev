@@ -12,17 +12,18 @@ import { CippBpSecurityRollout } from '../../../addons/bp-security/CippBpSecurit
 import { BpSecurityTabs } from '../../../addons/bp-security/CippBpSecurityTabs'
 
 const parts = [
+  { label: 'Set-up', Part: CippBpSecuritySetup },
   { label: 'Discovery', Part: CippBpSecurityDiscovery },
-  { label: 'Questionnaire', Part: CippBpSecurityQuestionnaire },
   { label: 'Customer portal', Part: CippBpSecurityPortal },
+  { label: 'Questionnaire', Part: CippBpSecurityQuestionnaire },
   { label: 'Plan', Part: CippBpSecurityPlan },
   { label: 'Rollout', Part: CippBpSecurityRollout },
   { label: 'History', Part: CippBpSecurityHistory },
-  { label: 'Set-up', Part: CippBpSecuritySetup },
 ]
 
 const Page = () => {
-  const [tab, setTab] = useState(0)
+  // Opens on Discovery: set-up is done once.
+  const [tab, setTab] = useState(1)
   const { Part } = parts[tab]
   const tabs = useMemo(
     () => ({
